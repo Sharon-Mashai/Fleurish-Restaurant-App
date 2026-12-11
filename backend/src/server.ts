@@ -1,6 +1,7 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import { pool } from "./config/database";
 
 const app = express();
 
@@ -12,6 +13,23 @@ app.get("/api/health", (_req, res) => {
     status: "ok",
     service: "FLEURISH API",
   });
+});
+
+app.get("/api/health/database", async (_req, res) => {
+  try {
+    const result = await pool.query("SELECT NOW() AS current_time");
+
+    res.status(200).json({
+      status: "ok",
+      database: "connected",
+      time: result.rows[0].current_time,
+    });
+  } catch {
+    res.status(503).json({
+      status: "error",
+      database: "disconnected",
+    });
+  }
 });
 
 const PORT = Number(process.env.PORT) || 5000;
