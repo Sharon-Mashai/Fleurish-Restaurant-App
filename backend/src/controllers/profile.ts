@@ -38,3 +38,40 @@ export const getProfile = async (
     next(error);
   }
 };
+
+export const updateProfile = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const authenticatedReq = req as AuthenticatedRequest;
+    const userId = authenticatedReq.user?.userId;
+
+    if (!userId) {
+      res.status(401).json({
+        status: "error",
+        message: "Authentication required.",
+      });
+      return;
+    }
+
+    const profile = await profileService.updateProfile(userId, req.body);
+
+    if (!profile) {
+      res.status(404).json({
+        status: "error",
+        message: "User profile not found.",
+      });
+      return;
+    }
+
+    res.status(200).json({
+      status: "success",
+      message: "Profile updated successfully.",
+      data: profile,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
