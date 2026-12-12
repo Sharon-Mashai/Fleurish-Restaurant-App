@@ -3,6 +3,7 @@ import cors from "cors";
 import { pool } from "./config/database";
 import { errorHandler } from "./middleware/error";
 import authRoutes from "./routes/auth";
+import profileRoutes from "./routes/profile";
 
 const app = express();
 
@@ -34,6 +35,7 @@ app.get("/api/health/database", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
+app.use("/api/profile", profileRoutes);
 
 app.use(errorHandler);
 
