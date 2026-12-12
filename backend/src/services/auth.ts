@@ -1,4 +1,5 @@
 import { createHash } from "crypto";
+import jwt from "jsonwebtoken";
 import { PoolClient } from "pg";
 import { pool } from "../config/database";
 import { hashPassword, comparePassword } from "../utils/password";
@@ -159,6 +160,116 @@ export const login = async (input: LoginInput): Promise<AuthResponse> => {
     await saveRefreshToken(client, user.id, response.refreshToken);
 
     return response;
+  } finally {
+    client.release();
+  }
+};
+
+export const refresh = async (refreshToken: string): Promise<AuthResponse> => {
+  const secret = process.env.JWT_REFRESH_SECRET;
+
+  if (!secret) {
+    throw new Error("JWT_REFRESH_SECRET is not configured.");
+  }
+
+  let payload: { userId: string };
+
+  try {
+    const decoded = jwt.verify(refreshToken, secret) as {
+      userId?: unknown;
+    };
+
+    if (typeof decoded.userId !== "string") {
+      throw new Error("Invalid token payload.");
+    }
+
+    payload = { userId: decoded.userId };
+  } catch {
+    throw Object.assign(new Error("Invalid or expired refresh token."), {
+      statusCode: 401,
+    });
+  }
+
+  const client = await pool.connect();
+  let transactionStarted = false;
+
+  try {
+    await client.query("BEGIN");
+    transactionStarted = true;
+
+    const tokenHash = hashRefreshToken(refreshToken);
+
+    const result = await client.query<
+      AuthUser & {
+        refresh_token_id: string;
+        expires_at: Date;
+        revoked_at: Date | null;
+      }
+    >(
+      `SELECT
+         rt.id AS refresh_token_id,
+         rt.expires_at,
+         rt.revoked_at,
+         u.id,
+         u.first_name,
+         u.last_name,
+         u.email,
+         u.contact_number,
+         u.role
+       FROM refresh_tokens rt
+       INNER JOIN users u ON u.id = rt.user_id
+       WHERE rt.token_hash = $1
+         AND rt.user_id = $2
+       FOR UPDATE OF rt`,
+      [tokenHash, payload.userId],
+    );
+
+    const storedToken = result.rows[0];
+
+    if (
+      !storedToken ||
+      storedToken.revoked_at ||
+      new Date(storedToken.expires_at).getTime() <= Date.now()
+    ) {
+      throw Object.assign(new Error("Invalid or expired refresh token."), {
+        statusCode: 401,
+      });
+    }
+
+    const {
+      refresh_token_id: oldTokenId,
+      expires_at: _expiresAt,
+      revoked_at: _revokedAt,
+      ...user
+    } = storedToken;
+
+    const response = createAuthResponse(user);
+    const newTokenHash = hashRefreshToken(response.refreshToken);
+
+    const newTokenResult = await client.query<{ id: string }>(
+      `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
+       VALUES ($1, $2, NOW() + INTERVAL '7 days')
+       RETURNING id`,
+      [user.id, newTokenHash],
+    );
+
+    await client.query(
+      `UPDATE refresh_tokens
+       SET revoked_at = NOW(), replaced_by = $1
+       WHERE id = $2`,
+      [newTokenResult.rows[0].id, oldTokenId],
+    );
+
+    await client.query("COMMIT");
+    transactionStarted = false;
+
+    return response;
+  } catch (error) {
+    if (transactionStarted) {
+      await client.query("ROLLBACK");
+    }
+
+    throw error;
   } finally {
     client.release();
   }
