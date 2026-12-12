@@ -2,7 +2,7 @@
 import express from "express";
 import cors from "cors";
 import { pool } from "./config/database";
-import { errorHandler } from "./middleware/error.middleware";
+import { errorHandler } from "./middleware/error";
 
 const app = express();
 
