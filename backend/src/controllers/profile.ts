@@ -72,6 +72,19 @@ export const updateProfile = async (
       data: profile,
     });
   } catch (error) {
+    if (
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "23505"
+    ) {
+      res.status(409).json({
+        status: "error",
+        message: "This email address is already in use.",
+      });
+      return;
+    }
+
     next(error);
   }
 };
