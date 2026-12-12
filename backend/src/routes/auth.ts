@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import { z } from "zod";
 import * as authController from "../controllers/auth";
@@ -34,10 +35,15 @@ const refreshSchema = z.object({
   }),
 });
 
+const logoutSchema = z.object({
+  body: z.object({
+    refreshToken: z.string().min(1),
+  }),
+});
+
 router.post("/register", validate(registerSchema), authController.register);
-
 router.post("/login", validate(loginSchema), authController.login);
-
 router.post("/refresh", validate(refreshSchema), authController.refresh);
+router.post("/logout", validate(logoutSchema), authController.logout);
 
 export default router;
