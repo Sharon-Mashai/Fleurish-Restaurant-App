@@ -64,3 +64,29 @@ export const refresh = async (
     next(error);
   }
 };
+export const logout = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (typeof refreshToken !== "string" || !refreshToken.trim()) {
+      res.status(400).json({
+        status: "error",
+        message: "Refresh token is required.",
+      });
+      return;
+    }
+
+    await authService.logout(refreshToken);
+
+    res.status(200).json({
+      status: "success",
+      message: "Logged out successfully.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
