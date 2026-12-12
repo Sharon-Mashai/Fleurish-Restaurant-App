@@ -274,3 +274,14 @@ export const refresh = async (refreshToken: string): Promise<AuthResponse> => {
     client.release();
   }
 };
+export const logout = async (refreshToken: string): Promise<void> => {
+  const tokenHash = hashRefreshToken(refreshToken);
+
+  await pool.query(
+    `UPDATE refresh_tokens
+     SET revoked_at = NOW()
+     WHERE token_hash = $1
+       AND revoked_at IS NULL`,
+    [tokenHash],
+  );
+};
