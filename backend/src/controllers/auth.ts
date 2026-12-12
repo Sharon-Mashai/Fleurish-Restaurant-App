@@ -36,3 +36,31 @@ export const login = async (
     next(error);
   }
 };
+
+export const refresh = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+): Promise<void> => {
+  try {
+    const { refreshToken } = req.body;
+
+    if (typeof refreshToken !== "string" || !refreshToken.trim()) {
+      res.status(400).json({
+        status: "error",
+        message: "Refresh token is required.",
+      });
+      return;
+    }
+
+    const result = await authService.refresh(refreshToken);
+
+    res.status(200).json({
+      status: "success",
+      message: "Tokens refreshed successfully.",
+      data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
