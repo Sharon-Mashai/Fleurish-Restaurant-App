@@ -28,8 +28,16 @@ const loginSchema = z.object({
   }),
 });
 
+const refreshSchema = z.object({
+  body: z.object({
+    refreshToken: z.string().min(1),
+  }),
+});
+
 router.post("/register", validate(registerSchema), authController.register);
 
 router.post("/login", validate(loginSchema), authController.login);
+
+router.post("/refresh", validate(refreshSchema), authController.refresh);
 
 export default router;
