@@ -2,7 +2,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import * as authController from "../controllers/auth";
-import { validate } from "../middleware/validate";
+import { validate } from "../../middleware/validate";
 
 const router = Router();
 

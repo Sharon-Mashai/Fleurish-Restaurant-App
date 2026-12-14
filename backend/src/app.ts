@@ -1,9 +1,9 @@
 import express from "express";
 import cors from "cors";
 import { pool } from "./config/database";
-import { errorHandler } from "./middleware/error";
-import authRoutes from "./routes/auth";
-import profileRoutes from "./routes/profile";
+import { errorHandler } from "./shared/middleware/error";
+import authRoutes from "./shared/auth/routes/auth";
+import profileRoutes from "./customer/routes/profile";
 
 const app = express();
 

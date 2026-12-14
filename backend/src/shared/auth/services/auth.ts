@@ -1,9 +1,9 @@
 import { createHash } from "crypto";
 import jwt from "jsonwebtoken";
 import { PoolClient } from "pg";
-import { pool } from "../config/database";
-import { hashPassword, comparePassword } from "../utils/password";
-import { generateAccessToken, generateRefreshToken } from "../utils/token";
+import { pool } from "../../../config/database";
+import { hashPassword, comparePassword } from "../../utils/password";
+import { generateAccessToken, generateRefreshToken } from "../../utils/token";
 
 interface RegisterInput {
   firstName: string;

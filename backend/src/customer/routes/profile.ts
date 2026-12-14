@@ -1,8 +1,8 @@
 import { Router } from "express";
 import { z } from "zod";
 import * as profileController from "../controllers/profile";
-import { authenticate } from "../middleware/auth";
-import { validate } from "../middleware/validate";
+import { authenticate } from "../../shared/middleware/auth";
+import { validate } from "../../shared/middleware/validate";
 
 const router = Router();
 

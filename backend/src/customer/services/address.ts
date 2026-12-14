@@ -1,5 +1,5 @@
 import { PoolClient } from "pg";
-import { pool } from "../config/database";
+import { pool } from "../../config/database";
 
 export type AddressLabel = "Home" | "Work" | "Other";
 

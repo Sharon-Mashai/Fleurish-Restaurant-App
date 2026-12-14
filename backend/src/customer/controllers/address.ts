@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-import { AuthenticatedRequest } from "../middleware/auth";
+import { AuthenticatedRequest } from "../../shared/middleware/auth";
 import * as addressService from "../services/address";
 
 export const getAddresses = async (
