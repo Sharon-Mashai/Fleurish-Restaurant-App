@@ -1,11 +1,11 @@
-import { Request, Response, NextFunction } from "express";
+import { Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../../shared/middleware/auth";
 import * as addressService from "../services/address";
 
 export const getAddresses = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const addresses = await addressService.getAddresses(req.user!.userId);
@@ -23,12 +23,12 @@ export const getAddresses = async (
 export const createAddress = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const address = await addressService.createAddress(
       req.user!.userId,
-      req.body
+      req.body,
     );
 
     if (!address) {
@@ -52,13 +52,13 @@ export const createAddress = async (
 export const updateAddress = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const address = await addressService.updateAddress(
       req.user!.userId,
-      req.params.id as string,
-      req.body
+      Number(req.params.id),
+      req.body,
     );
 
     if (!address) {
@@ -82,12 +82,12 @@ export const updateAddress = async (
 export const deleteAddress = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const deleted = await addressService.deleteAddress(
       req.user!.userId,
-      req.params.id as string
+      Number(req.params.id),
     );
 
     if (!deleted) {
@@ -110,12 +110,12 @@ export const deleteAddress = async (
 export const setDefaultAddress = async (
   req: AuthenticatedRequest,
   res: Response,
-  next: NextFunction
+  next: NextFunction,
 ) => {
   try {
     const address = await addressService.setDefaultAddress(
       req.user!.userId,
-      req.params.id as string
+      Number(req.params.id),
     );
 
     if (!address) {

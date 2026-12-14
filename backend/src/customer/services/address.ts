@@ -4,8 +4,8 @@ import { pool } from "../../config/database";
 export type AddressLabel = "Home" | "Work" | "Other";
 
 export interface Address {
-  id: string;
-  user_id: string;
+  id: number;
+  user_id: number;
   label: AddressLabel;
   recipient_name: string;
   contact_number: string;
@@ -75,7 +75,7 @@ const withTransaction = async <T>(
 
 const lockUser = async (
   client: PoolClient,
-  userId: string,
+  userId: number,
 ): Promise<boolean> => {
   const result = await client.query(
     "SELECT id FROM users WHERE id = $1 FOR UPDATE",
@@ -85,7 +85,7 @@ const lockUser = async (
   return result.rowCount !== null && result.rowCount > 0;
 };
 
-export const getAddresses = async (userId: string): Promise<Address[]> => {
+export const getAddresses = async (userId: number): Promise<Address[]> => {
   const result = await pool.query<Address>(
     `SELECT *
      FROM addresses
@@ -98,7 +98,7 @@ export const getAddresses = async (userId: string): Promise<Address[]> => {
 };
 
 export const createAddress = async (
-  userId: string,
+  userId: number,
   input: CreateAddressInput,
 ): Promise<Address | null> => {
   return withTransaction(async (client) => {
@@ -161,8 +161,8 @@ export const createAddress = async (
 };
 
 export const updateAddress = async (
-  userId: string,
-  addressId: string,
+  userId: number,
+  addressId: number,
   input: UpdateAddressInput,
 ): Promise<Address | null> => {
   return withTransaction(async (client) => {
@@ -264,8 +264,8 @@ export const updateAddress = async (
 };
 
 export const deleteAddress = async (
-  userId: string,
-  addressId: string,
+  userId: number,
+  addressId: number,
 ): Promise<boolean> => {
   return withTransaction(async (client) => {
     const userExists = await lockUser(client, userId);
@@ -285,8 +285,8 @@ export const deleteAddress = async (
 };
 
 export const setDefaultAddress = async (
-  userId: string,
-  addressId: string,
+  userId: number,
+  addressId: number,
 ): Promise<Address | null> => {
   return withTransaction(async (client) => {
     const userExists = await lockUser(client, userId);

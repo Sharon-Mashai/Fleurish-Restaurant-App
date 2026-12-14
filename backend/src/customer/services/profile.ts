@@ -1,7 +1,7 @@
 import { pool } from "../../config/database";
 
 export interface UserProfile {
-  id: string;
+  id: number;
   first_name: string;
   last_name: string;
   email: string;
@@ -19,7 +19,7 @@ export interface UpdateProfileInput {
 }
 
 export const getProfile = async (
-  userId: string,
+  userId: number,
 ): Promise<UserProfile | null> => {
   const result = await pool.query<UserProfile>(
     `SELECT
@@ -40,7 +40,7 @@ export const getProfile = async (
 };
 
 export const updateProfile = async (
-  userId: string,
+  userId: number,
   input: UpdateProfileInput,
 ): Promise<UserProfile | null> => {
   const fields: Array<[string, unknown]> = [];

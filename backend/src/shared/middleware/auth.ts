@@ -4,13 +4,13 @@ import jwt from "jsonwebtoken";
 
 export interface AuthenticatedRequest extends Request {
   user?: {
-    userId: string;
+    userId: number;
     role: "customer" | "admin";
   };
 }
 
 interface JwtPayload {
-  userId: string;
+  userId: number;
   role: "customer" | "admin";
 }
 
@@ -44,7 +44,8 @@ export const authenticate = (
     const decoded = jwt.verify(token, secret) as JwtPayload;
 
     if (
-      typeof decoded.userId !== "string" ||
+      !Number.isSafeInteger(decoded.userId) ||
+      decoded.userId <= 0 ||
       !["customer", "admin"].includes(decoded.role)
     ) {
       res.status(401).json({
