@@ -4,6 +4,7 @@ import { pool } from "./config/database";
 import { errorHandler } from "./shared/middleware/error";
 import authRoutes from "./shared/auth/routes/auth";
 import profileRoutes from "./customer/routes/profile";
+import addressRoutes from "./customer/routes/address";
 
 const app = express();
 
@@ -36,6 +37,7 @@ app.get("/api/health/database", async (_req, res) => {
 
 app.use("/api/auth", authRoutes);
 app.use("/api/customer/profile", profileRoutes);
+app.use("/api/customer/addresses", addressRoutes);
 
 app.use(errorHandler);
 
