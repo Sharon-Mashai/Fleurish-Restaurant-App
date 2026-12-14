@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 type UserRole = "customer" | "admin";
 
 interface TokenPayload {
-  userId: string;
+  userId: number;
   role: UserRole;
 }
 

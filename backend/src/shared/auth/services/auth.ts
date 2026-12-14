@@ -1,3 +1,4 @@
+
 import { createHash } from "crypto";
 import jwt from "jsonwebtoken";
 import { PoolClient } from "pg";
@@ -19,7 +20,7 @@ interface LoginInput {
 }
 
 interface AuthUser {
-  id: string;
+  id: number;
   first_name: string;
   last_name: string;
   email: string;
@@ -52,7 +53,7 @@ const createAuthResponse = (user: AuthUser): AuthResponse => {
 
 const saveRefreshToken = async (
   client: PoolClient,
-  userId: string,
+  userId: number,
   refreshToken: string,
 ): Promise<void> => {
   const tokenHash = hashRefreshToken(refreshToken);
@@ -172,14 +173,18 @@ export const refresh = async (refreshToken: string): Promise<AuthResponse> => {
     throw new Error("JWT_REFRESH_SECRET is not configured.");
   }
 
-  let payload: { userId: string };
+  let payload: { userId: number };
 
   try {
     const decoded = jwt.verify(refreshToken, secret) as {
       userId?: unknown;
     };
 
-    if (typeof decoded.userId !== "string") {
+    if (
+      !Number.isSafeInteger(decoded.userId) ||
+      typeof decoded.userId !== "number" ||
+      decoded.userId <= 0
+    ) {
       throw new Error("Invalid token payload.");
     }
 
@@ -201,7 +206,7 @@ export const refresh = async (refreshToken: string): Promise<AuthResponse> => {
 
     const result = await client.query<
       AuthUser & {
-        refresh_token_id: string;
+        refresh_token_id: number;
         expires_at: Date;
         revoked_at: Date | null;
       }
@@ -246,7 +251,7 @@ export const refresh = async (refreshToken: string): Promise<AuthResponse> => {
     const response = createAuthResponse(user);
     const newTokenHash = hashRefreshToken(response.refreshToken);
 
-    const newTokenResult = await client.query<{ id: string }>(
+    const newTokenResult = await client.query<{ id: number }>(
       `INSERT INTO refresh_tokens (user_id, token_hash, expires_at)
        VALUES ($1, $2, NOW() + INTERVAL '7 days')
        RETURNING id`,
@@ -274,6 +279,7 @@ export const refresh = async (refreshToken: string): Promise<AuthResponse> => {
     client.release();
   }
 };
+
 export const logout = async (refreshToken: string): Promise<void> => {
   const tokenHash = hashRefreshToken(refreshToken);
 
