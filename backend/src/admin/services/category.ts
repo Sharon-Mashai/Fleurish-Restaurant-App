@@ -120,12 +120,27 @@ export const updateCategory = async (
 };
 
 export const deleteCategory = async (id: number) => {
-  const result = await pool.query(
-    `DELETE FROM categories
-     WHERE id = $1
-     RETURNING id`,
-    [id],
-  );
+  try {
+    const result = await pool.query(
+      `DELETE FROM categories
+       WHERE id = $1
+       RETURNING id`,
+      [id]
+    );
 
-  return result.rowCount !== null && result.rowCount > 0;
+    return result.rowCount !== null && result.rowCount > 0;
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      "code" in error &&
+      error.code === "23503"
+    ) {
+      throw Object.assign(
+        new Error("Cannot delete a category that contains menu items."),
+        { statusCode: 409 }
+      );
+    }
+
+    throw error;
+  }
 };
