@@ -35,7 +35,7 @@ app.get("/api/health/database", async (_req, res) => {
 });
 
 app.use("/api/auth", authRoutes);
-app.use("/api/profile", profileRoutes);
+app.use("/api/customer/profile", profileRoutes);
 
 app.use(errorHandler);
 
