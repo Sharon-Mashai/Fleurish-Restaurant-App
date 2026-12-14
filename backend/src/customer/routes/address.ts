@@ -10,7 +10,7 @@ const router = Router();
 
 const addressIdSchema = z.object({
   params: z.object({
-    id: z.string().uuid(),
+    id: z.string().regex(/^[1-9]\d*$/, "ID must be a positive integer."),
   }),
 });
 
@@ -33,7 +33,7 @@ const createAddressSchema = z.object({
 
 const updateAddressSchema = z.object({
   params: z.object({
-    id: z.string().uuid(),
+    id: z.string().regex(/^[1-9]\d*$/, "ID must be a positive integer."),
   }),
   body: z
     .object({
