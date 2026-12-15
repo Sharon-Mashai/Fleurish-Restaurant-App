@@ -7,6 +7,7 @@ import authRoutes from "./shared/auth/routes/auth";
 import profileRoutes from "./customer/routes/profile";
 import addressRoutes from "./customer/routes/address";
 import adminCategoryRoutes from "./admin/routes/category";
+import adminMenuItemRoutes from "./admin/routes/menuItem";
 
 const app = express();
 
@@ -41,6 +42,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/customer/profile", profileRoutes);
 app.use("/api/customer/addresses", addressRoutes);
 app.use("/api/admin/categories", adminCategoryRoutes);
+app.use("/api/admin/menu-items", adminMenuItemRoutes);
 
 app.use(errorHandler);
 
