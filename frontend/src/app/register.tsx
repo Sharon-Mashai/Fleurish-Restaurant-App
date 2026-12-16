@@ -1,0 +1,428 @@
+import { useState } from "react";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
+import { useRouter } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+export default function RegisterScreen() {
+  const router = useRouter();
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [contactNumber, setContactNumber] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const handleRegister = () => {
+    if (
+      !firstName.trim() ||
+      !lastName.trim() ||
+      !email.trim() ||
+      !password ||
+      !confirmPassword
+    ) {
+      Alert.alert(
+        "Missing information",
+        "Please complete all required fields.",
+      );
+      return;
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      Alert.alert("Invalid email", "Please enter a valid email address.");
+      return;
+    }
+
+    if (password.length < 6) {
+      Alert.alert(
+        "Invalid password",
+        "Your password must contain at least 6 characters.",
+      );
+      return;
+    }
+
+    if (
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password) ||
+      !/[^A-Za-z0-9]/.test(password)
+    ) {
+      Alert.alert(
+        "Weak password",
+        "Include an uppercase letter, lowercase letter, number and special character.",
+      );
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      Alert.alert(
+        "Passwords do not match",
+        "Please confirm your password again.",
+      );
+      return;
+    }
+
+    Alert.alert(
+      "Registration form complete",
+      "Your details are valid. Account creation will be connected to the backend in the next step.",
+    );
+  };
+
+  return (
+    <SafeAreaView style={styles.safeArea}>
+      <KeyboardAvoidingView
+        style={styles.keyboardView}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
+        <View style={styles.content}>
+          <View style={styles.container}>
+            <View style={styles.header}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.replace("/")}
+                style={({ pressed }) => [
+                  styles.backButton,
+                  pressed && styles.pressed,
+                ]}
+              >
+                <Text style={styles.backText}>← Back</Text>
+              </Pressable>
+
+            </View>
+
+            <View style={styles.intro}>
+              <Text style={styles.eyebrow}>JOIN US AT FLEURISH</Text>
+              <Text style={styles.heading}>Create your account.</Text>
+              <Text style={styles.description}>
+                Join us and make every dining experience a little more special.
+              </Text>
+            </View>
+
+            <View style={styles.form}>
+              <View style={styles.nameRow}>
+                <View style={styles.halfField}>
+                  <Text style={styles.label}>FIRST NAME *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="First name"
+                    placeholderTextColor="#A4A198"
+                    value={firstName}
+                    onChangeText={setFirstName}
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    maxLength={100}
+                  />
+                </View>
+
+                <View style={styles.halfField}>
+                  <Text style={styles.label}>LAST NAME *</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Last name"
+                    placeholderTextColor="#A4A198"
+                    value={lastName}
+                    onChangeText={setLastName}
+                    autoCapitalize="words"
+                    autoCorrect={false}
+                    maxLength={100}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>EMAIL ADDRESS *</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="you@example.com"
+                  placeholderTextColor="#A4A198"
+                  value={email}
+                  onChangeText={setEmail}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  maxLength={255}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>CONTACT NUMBER</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Enter your contact number"
+                  placeholderTextColor="#A4A198"
+                  value={contactNumber}
+                  onChangeText={setContactNumber}
+                  keyboardType="phone-pad"
+                  maxLength={30}
+                />
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>PASSWORD *</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    placeholder="Create a password"
+                    placeholderTextColor="#A4A198"
+                    value={password}
+                    onChangeText={setPassword}
+                    secureTextEntry={!showPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                  <Pressable
+                    onPress={() => setShowPassword(!showPassword)}
+                    style={styles.visibilityButton}
+                  >
+                    <Text style={styles.visibilityText}>
+                      {showPassword ? "HIDE" : "SHOW"}
+                    </Text>
+                  </Pressable>
+                </View>
+                <Text style={styles.helperText}>
+                  At least 6 characters, including uppercase, lowercase, a
+                  number and a special character.
+                </Text>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label}>CONFIRM PASSWORD *</Text>
+                <View style={styles.passwordContainer}>
+                  <TextInput
+                    style={styles.passwordInput}
+                    placeholder="Confirm your password"
+                    placeholderTextColor="#A4A198"
+                    value={confirmPassword}
+                    onChangeText={setConfirmPassword}
+                    secureTextEntry={!showConfirmPassword}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                  />
+                  <Pressable
+                    onPress={() => setShowConfirmPassword(!showConfirmPassword)}
+                    style={styles.visibilityButton}
+                  >
+                    <Text style={styles.visibilityText}>
+                      {showConfirmPassword ? "HIDE" : "SHOW"}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={handleRegister}
+                style={({ pressed }) => [
+                  styles.submitButton,
+                  pressed && styles.submitPressed,
+                ]}
+              >
+                <Text style={styles.submitButtonText}>CREATE ACCOUNT</Text>
+              </Pressable>
+
+              <Text style={styles.formNote}>
+                By creating an account, you agree to provide accurate
+                information when using FLEURISH.
+              </Text>
+            </View>
+
+            <Text style={styles.footer}>
+              A dining experience, made for you.
+            </Text>
+          </View>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: "#FAF9F6",
+  },
+  keyboardView: {
+    flex: 1,
+  },
+  content: {
+    flex: 1,
+    alignItems: "center",
+  },
+  container: {
+    flex: 1,
+    width: "100%",
+    maxWidth: 620,
+    paddingHorizontal: 28,
+    paddingTop: 10,
+    paddingBottom: 12,
+    justifyContent: "center",
+  },
+  header: {
+    minHeight: 52,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  backButton: {
+    paddingVertical: 10,
+    minWidth: 65,
+  },
+  backText: {
+    fontFamily: "Montserrat-Medium",
+    fontSize: 11,
+    color: "#77766D",
+  },
+  brandContainer: {
+    alignItems: "center",
+  },
+  brandName: {
+    fontFamily: "PlayfairDisplay-SemiBold",
+    fontSize: 25,
+    letterSpacing: 4,
+    color: "#171717",
+  },
+  brandCaption: {
+    fontFamily: "Montserrat-Medium",
+    fontSize: 8,
+    letterSpacing: 2,
+    color: "#929292",
+    marginTop: 3,
+  },
+  headerSpacer: {
+    width: 65,
+  },
+  intro: {
+    alignItems: "center",
+    marginBottom: 18,
+  },
+  eyebrow: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 2,
+    color: "#929292",
+    marginBottom: 8,
+  },
+  heading: {
+    fontFamily: "PlayfairDisplay-Regular",
+    fontSize: 30,
+    lineHeight: 38,
+    textAlign: "center",
+    color: "#171717",
+  },
+  description: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+    lineHeight: 16,
+    color: "#77766D",
+    textAlign: "center",
+    marginTop: 7,
+    maxWidth: 310,
+  },
+  form: {
+    width: "100%",
+    maxWidth: 460,
+    alignSelf: "center",
+  },
+  nameRow: {
+    flexDirection: "row",
+    gap: 14,
+  },
+  halfField: {
+    flex: 1,
+    minWidth: 0,
+    marginBottom: 12,
+  },
+  field: {
+    marginBottom: 12,
+  },
+  label: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1.2,
+    color: "#55544D",
+    marginBottom: 6,
+  },
+  input: {
+    height: 43,
+    borderWidth: 1,
+    borderColor: "#E4E0D8",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 3,
+    paddingHorizontal: 14,
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+    color: "#171717",
+  },
+  passwordContainer: {
+    height: 43,
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E4E0D8",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 3,
+  },
+  passwordInput: {
+    flex: 1,
+    height: "100%",
+    paddingHorizontal: 14,
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+    color: "#171717",
+  },
+  visibilityButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  visibilityText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 8,
+    letterSpacing: 1,
+    color: "#77766D",
+  },
+  helperText: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 8,
+    lineHeight: 12,
+    color: "#929292",
+    marginTop: 5,
+  },
+  submitButton: {
+    height: 46,
+    backgroundColor: "#171717",
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 5,
+    borderRadius: 3,
+  },
+  submitButtonText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 10,
+    letterSpacing: 1.5,
+    color: "#FFFFFF",
+  },
+  submitPressed: {
+    opacity: 0.75,
+  },
+  pressed: {
+    opacity: 0.5,
+  },
+  formNote: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 8,
+    lineHeight: 13,
+    color: "#929292",
+    textAlign: "center",
+    marginTop: 9,
+  },
+  footer: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 9,
+    color: "#929292",
+    textAlign: "center",
+    marginTop: 14,
+  },
+});
