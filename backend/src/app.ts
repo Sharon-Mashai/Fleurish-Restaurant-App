@@ -11,6 +11,7 @@ import adminMenuItemRoutes from "./admin/routes/menuItem";
 import adminRestaurantRoutes from "./admin/routes/restaurant";
 import adminOrderRoutes from "./admin/routes/order";
 import adminAnalyticsRoutes from "./admin/routes/analytics";
+import discoveryRoutes from "./customer/routes/discovery";
 
 const app = express();
 
@@ -44,6 +45,8 @@ app.get("/api/health/database", async (_req, res) => {
 app.use("/api/auth", authRoutes);
 app.use("/api/customer/profile", profileRoutes);
 app.use("/api/customer/addresses", addressRoutes);
+app.use("/api/customer/discovery", discoveryRoutes);
+
 app.use("/api/admin/categories", adminCategoryRoutes);
 app.use("/api/admin/menu-items", adminMenuItemRoutes);
 app.use("/api/admin/restaurant", adminRestaurantRoutes);
