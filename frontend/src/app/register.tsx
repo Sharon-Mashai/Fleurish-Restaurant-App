@@ -92,7 +92,7 @@ export default function RegisterScreen() {
 
       await saveAuthSession(session);
 dispatch(setCredentials(session));
-router.replace("/profile");
+router.replace("/home");
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
@@ -467,3 +467,4 @@ const styles = StyleSheet.create({
     marginTop: 14,
   },
 });
+

@@ -49,7 +49,7 @@ export default function LoginScreen() {
       await saveAuthSession(session);
       dispatch(setCredentials(session));
 
-      router.replace("/profile");
+      router.replace("/home");
     } catch (error) {
       let message = "Unable to sign in. Please try again.";
 
@@ -384,3 +384,4 @@ const styles = StyleSheet.create({
     textAlign: "center",
   },
 });
+
