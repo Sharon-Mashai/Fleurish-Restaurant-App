@@ -1,4 +1,4 @@
-﻿import { Stack } from "expo-router";
+import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useFonts } from "expo-font";
 import { PlayfairDisplay_400Regular, PlayfairDisplay_600SemiBold,} from "@expo-google-fonts/playfair-display";
