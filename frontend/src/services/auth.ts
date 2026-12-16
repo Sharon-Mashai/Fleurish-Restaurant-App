@@ -8,6 +8,11 @@ export interface RegisterPayload {
   contactNumber?: string;
 }
 
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
 export interface RegisteredUser {
   id: number;
   first_name: string;
@@ -32,6 +37,17 @@ export const registerUser = async (
 ): Promise<AuthResponse> => {
   const response = await api.post<AuthResponse>(
     "/auth/register",
+    payload,
+  );
+
+  return response.data;
+};
+
+export const loginUser = async (
+  payload: LoginPayload,
+): Promise<AuthResponse> => {
+  const response = await api.post<AuthResponse>(
+    "/auth/login",
     payload,
   );
 

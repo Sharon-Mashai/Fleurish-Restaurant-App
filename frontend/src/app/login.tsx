@@ -3,15 +3,22 @@ import { useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { isAxiosError } from "axios";
+import { loginUser } from "../services/auth";
+import { saveAuthSession } from "../services/authStorage";
+import { setCredentials } from "../redux/authSlice";
+import { useAppDispatch } from "../redux/hooks";
 
 export default function LoginScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     if (!email.trim() || !password) {
       Alert.alert(
         "Missing information",
@@ -25,10 +32,37 @@ export default function LoginScreen() {
       return;
     }
 
-    Alert.alert(
-      "Sign in form complete",
-      "Your details are valid. Sign in will be connected to the backend in the next step.",
-    );
+    if (isSubmitting) {
+      return;
+    }
+
+    try {
+      setIsSubmitting(true);
+
+      const response = await loginUser({
+        email: email.trim(),
+        password,
+      });
+
+      const session = response.data;
+
+      await saveAuthSession(session);
+      dispatch(setCredentials(session));
+
+      router.replace("/profile");
+    } catch (error) {
+      let message = "Unable to sign in. Please try again.";
+
+      if (isAxiosError<{ message?: string }>(error)) {
+        message =
+          error.response?.data?.message ??
+          "Unable to connect to the server. Please try again.";
+      }
+
+      Alert.alert("Sign in failed", message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -74,6 +108,7 @@ export default function LoginScreen() {
               <View style={styles.form}>
                 <View style={styles.field}>
                   <Text style={styles.label}>EMAIL ADDRESS *</Text>
+
                   <TextInput
                     style={styles.input}
                     placeholder="Enter your email address"
@@ -119,13 +154,18 @@ export default function LoginScreen() {
 
                 <Pressable
                   accessibilityRole="button"
+                  accessibilityState={{ disabled: isSubmitting }}
+                  disabled={isSubmitting}
                   onPress={handleLogin}
                   style={({ pressed }) => [
                     styles.submitButton,
                     pressed && styles.submitPressed,
+                    isSubmitting && { opacity: 0.6 },
                   ]}
                 >
-                  <Text style={styles.submitButtonText}>SIGN IN</Text>
+                  <Text style={styles.submitButtonText}>
+                    {isSubmitting ? "SIGNING IN..." : "SIGN IN"}
+                  </Text>
                 </Pressable>
 
                 <View style={styles.registerPrompt}>
