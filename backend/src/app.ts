@@ -1,3 +1,4 @@
+
 import express from "express";
 import cors from "cors";
 import { pool } from "./config/database";
@@ -9,6 +10,7 @@ import adminCategoryRoutes from "./admin/routes/category";
 import adminMenuItemRoutes from "./admin/routes/menuItem";
 import adminRestaurantRoutes from "./admin/routes/restaurant";
 import adminOrderRoutes from "./admin/routes/order";
+import adminAnalyticsRoutes from "./admin/routes/analytics";
 
 const app = express();
 
@@ -46,6 +48,7 @@ app.use("/api/admin/categories", adminCategoryRoutes);
 app.use("/api/admin/menu-items", adminMenuItemRoutes);
 app.use("/api/admin/restaurant", adminRestaurantRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
+app.use("/api/admin/analytics", adminAnalyticsRoutes);
 
 app.use(errorHandler);
 
