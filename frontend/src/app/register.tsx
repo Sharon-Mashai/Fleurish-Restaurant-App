@@ -1,10 +1,16 @@
 import { useState } from "react";
+import { isAxiosError } from "axios";
+import { registerUser } from "../services/auth";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAppDispatch } from "../redux/hooks";
+import { setCredentials } from "../redux/authSlice";
+import { saveAuthSession } from "../services/authStorage";
 
 export default function RegisterScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -14,8 +20,13 @@ export default function RegisterScreen() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleRegister = () => {
+  const handleRegister = async () => {
+    if (isSubmitting) {
+      return;
+    }
+
     if (
       !firstName.trim() ||
       !lastName.trim() ||
@@ -64,10 +75,33 @@ export default function RegisterScreen() {
       return;
     }
 
-    Alert.alert(
-      "Registration form complete",
-      "Your details are valid. Account creation will be connected to the backend in the next step.",
-    );
+    setIsSubmitting(true);
+
+    try {
+      const response = await registerUser({
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        email: email.trim(),
+        password,
+        ...(contactNumber.trim()
+          ? { contactNumber: contactNumber.trim() }
+          : {}),
+      });
+
+      const session = response.data;
+
+      await saveAuthSession(session);
+      dispatch(setCredentials(session));
+    } catch (error: unknown) {
+      const message =
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
+          ? error.response.data.message
+          : "We couldn't create your account. Please check your connection and try again.";
+
+      Alert.alert("Registration failed", message);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   return (
@@ -89,7 +123,6 @@ export default function RegisterScreen() {
               >
                 <Text style={styles.backText}>← Back</Text>
               </Pressable>
-
             </View>
 
             <View style={styles.intro}>
@@ -214,12 +247,16 @@ export default function RegisterScreen() {
               <Pressable
                 accessibilityRole="button"
                 onPress={handleRegister}
+                disabled={isSubmitting}
                 style={({ pressed }) => [
                   styles.submitButton,
                   pressed && styles.submitPressed,
+                  isSubmitting && styles.disabledButton,
                 ]}
               >
-                <Text style={styles.submitButtonText}>CREATE ACCOUNT</Text>
+                <Text style={styles.submitButtonText}>
+                  {isSubmitting ? "CREATING ACCOUNT..." : "CREATE ACCOUNT"}
+                </Text>
               </Pressable>
 
               <Text style={styles.formNote}>
@@ -406,6 +443,9 @@ const styles = StyleSheet.create({
   },
   submitPressed: {
     opacity: 0.75,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   pressed: {
     opacity: 0.5,
