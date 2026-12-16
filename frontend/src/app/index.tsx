@@ -1,8 +1,11 @@
-import { Pressable, ScrollView, StyleSheet, Text, View,} from "react-native";
-import { Link } from "expo-router";
+
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function WelcomeScreen() {
+  const router = useRouter();
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <ScrollView
@@ -10,9 +13,48 @@ export default function WelcomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.container}>
-          <View style={styles.brandContainer}>
-            <Text style={styles.brandName}>FLEURISH</Text>
-            <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
+          <View style={styles.header}>
+            <View style={styles.brandContainer}>
+              <Text style={styles.brandName}>FLEURISH</Text>
+              <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
+            </View>
+
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/register")}
+                style={({ pressed }) => [
+                  styles.headerLink,
+                  pressed && styles.linkPressed,
+                ]}
+              >
+                <Text style={styles.primaryButtonText}>Create Account</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push("/login")}
+                style={({ pressed }) => [
+                  styles.headerLink,
+                  pressed && styles.linkPressed,
+                ]}
+              >
+                <Text style={styles.secondaryButtonText}>Sign In</Text>
+              </Pressable>
+            </View>
+          </View>
+
+          <View style={styles.intro}>
+            <Text style={styles.eyebrow}>WELCOME TO FLEURISH</Text>
+
+            <Text style={styles.heading}>
+              Where flavour{"\n"}meets elegance.
+            </Text>
+
+            <Text style={styles.description}>
+              Discover thoughtfully prepared dishes, beautiful flavours, and
+              moments worth sharing.
+            </Text>
           </View>
 
           <View style={styles.hero}>
@@ -35,51 +77,14 @@ export default function WelcomeScreen() {
             </View>
 
             <View style={styles.heroBottom}>
-              <Text style={styles.heroBottomText}>GOOD FOOD. GOOD MOMENTS.</Text>
+              <Text style={styles.heroBottomText}>
+                GOOD FOOD. GOOD MOMENTS.
+              </Text>
               <Text style={styles.heroNumber}>01 / 03</Text>
             </View>
           </View>
 
-          <View style={styles.intro}>
-            <Text style={styles.eyebrow}>WELCOME TO FLEURISH</Text>
-            <Text style={styles.heading}>
-              Where flavour{"\n"}meets elegance.
-            </Text>
-            <Text style={styles.description}>
-              Discover thoughtfully prepared dishes, beautiful flavours,
-              and moments worth sharing.
-            </Text>
-          </View>
-
-          <View style={styles.actions}>
-            <Link href="/register" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.primaryButton,
-                  pressed && styles.buttonPressed,
-                ]}
-              >
-                <Text style={styles.primaryButtonText}>Create Account</Text>
-              </Pressable>
-            </Link>
-
-            <Link href="/login" asChild>
-              <Pressable
-                accessibilityRole="button"
-                style={({ pressed }) => [
-                  styles.secondaryButton,
-                  pressed && styles.buttonPressed,
-                ]}
-              >
-                <Text style={styles.secondaryButtonText}>Sign In</Text>
-              </Pressable>
-            </Link>
-          </View>
-
-          <Text style={styles.footer}>
-            A dining experience, made for you.
-          </Text>
+          <Text style={styles.footer}>A dining experience, made for you.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -97,30 +102,77 @@ const styles = StyleSheet.create({
   },
   container: {
     width: "100%",
-    maxWidth: 480,
+    maxWidth: 1100,
     paddingHorizontal: 28,
     paddingTop: 22,
     paddingBottom: 28,
   },
+header: {
+  minHeight: 64,
+  flexDirection: "row",
+  alignItems: "center",
+  justifyContent: "space-between",
+  paddingHorizontal: 36,
+  marginBottom: 32,
+},
   brandContainer: {
-    alignItems: "center",
-    marginBottom: 28,
+    alignItems: "flex-start",
   },
   brandName: {
     fontFamily: "PlayfairDisplay-SemiBold",
     fontSize: 29,
     letterSpacing: 5,
-    color: "#292B26",
+    color: "#171717",
   },
   brandCaption: {
     fontFamily: "Montserrat-Medium",
     fontSize: 9,
     letterSpacing: 2.5,
-    color: "#858477",
+    color: "#929292",
     marginTop: 4,
   },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 24,
+  },
+  headerLink: {
+    paddingVertical: 10,
+    paddingHorizontal: 2,
+  },
+  intro: {
+    alignItems: "center",
+    marginTop: 20,
+    marginBottom: 32,
+  },
+  eyebrow: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 2,
+    color: "#929292",
+    marginBottom: 12,
+  },
+  heading: {
+    fontFamily: "PlayfairDisplay-Regular",
+    fontSize: 36,
+    lineHeight: 44,
+    textAlign: "center",
+    color: "#171717",
+  },
+  description: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 12,
+    lineHeight: 21,
+    color: "#77766D",
+    textAlign: "center",
+    marginTop: 13,
+    maxWidth: 310,
+  },
   hero: {
+    width: "100%",
+    maxWidth: 480,
     height: 260,
+    alignSelf: "center",
     backgroundColor: "#343A31",
     borderRadius: 5,
     padding: 20,
@@ -225,72 +277,25 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: "#B9B6A9",
   },
-  intro: {
-    alignItems: "center",
-    marginTop: 32,
-  },
-  eyebrow: {
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 9,
-    letterSpacing: 2,
-    color: "#858477",
-    marginBottom: 12,
-  },
-  heading: {
-    fontFamily: "PlayfairDisplay-Regular",
-    fontSize: 36,
-    lineHeight: 44,
-    textAlign: "center",
-    color: "#292B26",
-  },
-  description: {
-    fontFamily: "Montserrat-Regular",
-    fontSize: 12,
-    lineHeight: 21,
-    color: "#77766D",
-    textAlign: "center",
-    marginTop: 13,
-    maxWidth: 310,
-  },
-  actions: {
-    marginTop: 28,
-    gap: 12,
-  },
-  primaryButton: {
-    minHeight: 52,
-    backgroundColor: "#343A31",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 3,
-  },
   primaryButtonText: {
     fontFamily: "Montserrat-SemiBold",
-    fontSize: 12,
-    letterSpacing: 0.5,
-    color: "#FFFFFF",
-  },
-  secondaryButton: {
-    minHeight: 52,
-    backgroundColor: "transparent",
-    borderWidth: 1,
-    borderColor: "#C9C6BB",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 3,
+    fontSize: 11,
+    letterSpacing: 0.3,
+    color: "#171717",
   },
   secondaryButtonText: {
     fontFamily: "Montserrat-SemiBold",
-    fontSize: 12,
-    letterSpacing: 0.5,
-    color: "#343A31",
+    fontSize: 11,
+    letterSpacing: 0.3,
+    color: "#77766D",
   },
-  buttonPressed: {
-    opacity: 0.75,
+  linkPressed: {
+    opacity: 0.5,
   },
   footer: {
     fontFamily: "Montserrat-Regular",
     fontSize: 9,
-    color: "#99968B",
+    color: "#929292",
     textAlign: "center",
     marginTop: 25,
   },
