@@ -91,7 +91,8 @@ export default function RegisterScreen() {
       const session = response.data;
 
       await saveAuthSession(session);
-      dispatch(setCredentials(session));
+dispatch(setCredentials(session));
+router.replace("/profile");
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
