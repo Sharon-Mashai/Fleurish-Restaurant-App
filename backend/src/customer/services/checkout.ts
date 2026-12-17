@@ -253,12 +253,25 @@ export const verifyCheckoutPayment = async (
 
   const payment = paymentResult.rows[0];
 
-  if (payment.status === "succeeded" && payment.payment_status === "paid") {
-    return {
-      orderId: payment.order_id,
-      paymentStatus: "paid",
-    };
-  }
+ if (payment.status === "succeeded" && payment.payment_status === "paid") {
+  await pool.query(
+    `UPDATE orders
+SET payment_status = 'paid',
+    status = CASE
+      WHEN status = 'pending' THEN 'confirmed'
+      ELSE status
+    END,
+    updated_at = NOW()
+WHERE id = $1
+       AND status = 'pending'`,
+    [payment.order_id],
+  );
+
+  return {
+    orderId: payment.order_id,
+    paymentStatus: "paid",
+  };
+}
 
   const transaction = await verifyPaystackTransaction(reference);
 
