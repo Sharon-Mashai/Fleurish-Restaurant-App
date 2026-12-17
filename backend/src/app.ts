@@ -15,6 +15,7 @@ import discoveryRoutes from "./customer/routes/discovery";
 import menuRoutes from "./customer/routes/menu";
 import cartRoutes from "./customer/routes/cart";
 import checkoutRoutes from "./customer/routes/checkout";
+import customerOrderRoutes from "./customer/routes/order";
 
 const app = express();
 
@@ -52,6 +53,7 @@ app.use("/api/customer/discovery", discoveryRoutes);
 app.use("/api/customer/menu", menuRoutes);
 app.use("/api/customer/cart", cartRoutes);
 app.use("/api/customer/checkout", checkoutRoutes);
+app.use("/api/customer/orders", customerOrderRoutes);
 
 app.use("/api/admin/categories", adminCategoryRoutes);
 app.use("/api/admin/menu-items", adminMenuItemRoutes);
