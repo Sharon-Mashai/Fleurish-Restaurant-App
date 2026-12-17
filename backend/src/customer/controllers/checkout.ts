@@ -1,5 +1,4 @@
-
-import { Response, NextFunction } from "express";
+import { Request, Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../../shared/middleware/auth";
 import * as checkoutService from "../services/checkout";
 import { initializePaystackTransaction } from "../services/paystack";
@@ -139,4 +138,18 @@ export const verifyCheckout = async (
 
     next(error);
   }
+};
+
+export const paystackCallback = (req: Request, res: Response): void => {
+  const reference = req.query.reference;
+
+  if (typeof reference !== "string" || !reference.trim()) {
+    res.redirect(302, "fleurish://checkout/callback?status=failed");
+    return;
+  }
+
+  res.redirect(
+    302,
+    `fleurish://checkout/callback?reference=${encodeURIComponent(reference)}`,
+  );
 };

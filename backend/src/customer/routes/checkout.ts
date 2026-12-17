@@ -1,4 +1,3 @@
-
 import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../../shared/middleware/auth";
@@ -14,11 +13,15 @@ const initializeCheckoutSchema = z.object({
     specialInstructions: z.string().trim().max(500).optional(),
   }),
 });
+
 const verifyCheckoutSchema = z.object({
   body: z.object({
     reference: z.string().trim().min(1),
   }),
 });
+
+// Public callback: Paystack redirects here after checkout.
+router.get("/callback", checkoutController.paystackCallback);
 
 router.post(
   "/initialize",
@@ -27,6 +30,7 @@ router.post(
   validate(initializeCheckoutSchema),
   checkoutController.initializeCheckout,
 );
+
 router.post(
   "/verify",
   authenticate,
