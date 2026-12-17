@@ -1,22 +1,10 @@
 
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  getCustomerProfile,
-  updateCustomerProfile,
-  type CustomerProfile,
-} from "../services/profile";
+import { getCustomerProfile, updateCustomerProfile, type CustomerProfile,} from "../services/profile";
+import AddressSection from "../components/AddressSection";
 
 export default function ProfileScreen() {
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
@@ -285,14 +273,7 @@ useEffect(() => {
             </Pressable>
           </View>
         )}
-
-        <Text style={styles.memberSince}>
-          MEMBER SINCE{" "}
-          {new Date(profile.created_at).toLocaleDateString("en-ZA", {
-            month: "long",
-            year: "numeric",
-          }).toUpperCase()}
-        </Text>
+                <AddressSection />
       </ScrollView>
     </SafeAreaView>
   );
