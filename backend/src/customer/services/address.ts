@@ -263,6 +263,7 @@ export const updateAddress = async (
   });
 };
 
+
 export const deleteAddress = async (
   userId: number,
   addressId: number,
@@ -274,15 +275,47 @@ export const deleteAddress = async (
       return false;
     }
 
+    const existingAddress = await client.query<{ is_default: boolean }>(
+      `SELECT is_default
+       FROM addresses
+       WHERE id = $1 AND user_id = $2
+       FOR UPDATE`,
+      [addressId, userId],
+    );
+
+    if (existingAddress.rowCount === 0) {
+      return false;
+    }
+
+    const wasDefault = existingAddress.rows[0].is_default;
+
     const result = await client.query(
       `DELETE FROM addresses
        WHERE id = $1 AND user_id = $2`,
       [addressId, userId],
     );
 
-    return result.rowCount !== null && result.rowCount > 0;
+    const wasDeleted = result.rowCount !== null && result.rowCount > 0;
+
+    if (wasDeleted && wasDefault) {
+      await client.query(
+        `UPDATE addresses
+         SET is_default = TRUE, updated_at = NOW()
+         WHERE id = (
+           SELECT id
+           FROM addresses
+           WHERE user_id = $1
+           ORDER BY created_at DESC, id DESC
+           LIMIT 1
+         )`,
+        [userId],
+      );
+    }
+
+    return wasDeleted;
   });
 };
+
 
 export const setDefaultAddress = async (
   userId: number,
