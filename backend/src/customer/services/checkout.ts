@@ -1,4 +1,3 @@
-
 import { randomUUID } from "crypto";
 import { pool } from "../../config/database";
 import { verifyPaystackTransaction } from "./paystack";
@@ -6,6 +5,7 @@ import { verifyPaystackTransaction } from "./paystack";
 const DELIVERY_FEE_CENTS = 1200;
 
 interface CheckoutItem {
+  cart_item_id: string;
   menu_item_id: number;
   name: string;
   price: string;
@@ -91,6 +91,7 @@ export const createPendingCheckout = async (
 
     const itemsResult = await client.query<CheckoutItem>(
       `SELECT
+         ci.id AS cart_item_id,
          mi.id AS menu_item_id,
          mi.name,
          mi.price,
@@ -116,8 +117,7 @@ export const createPendingCheckout = async (
     const items = itemsResult.rows;
 
     const subtotalCents = items.reduce(
-      (total, item) =>
-        total + toCents(item.price) * Number(item.quantity),
+      (total, item) => total + toCents(item.price) * Number(item.quantity),
       0,
     );
 
@@ -174,6 +174,7 @@ export const createPendingCheckout = async (
       await client.query(
         `INSERT INTO order_items (
            order_id,
+           cart_item_id,
            menu_item_id,
            item_name,
            unit_price,
@@ -181,9 +182,10 @@ export const createPendingCheckout = async (
            selected_customizations,
            line_total
          )
-         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
         [
           orderId,
+          item.cart_item_id,
           item.menu_item_id,
           item.name,
           toAmount(unitPriceCents),
@@ -339,6 +341,16 @@ export const verifyCheckoutPayment = async (
         [payment.order_id],
       );
     }
+
+    await client.query(
+      `DELETE FROM cart_items ci
+       USING order_items oi, carts c
+       WHERE oi.order_id = $1
+         AND oi.cart_item_id = ci.id
+         AND ci.cart_id = c.id
+         AND c.user_id = $2`,
+      [payment.order_id, userId],
+    );
 
     await client.query("COMMIT");
 
