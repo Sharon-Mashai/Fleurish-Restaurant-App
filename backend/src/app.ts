@@ -12,6 +12,7 @@ import adminRestaurantRoutes from "./admin/routes/restaurant";
 import adminOrderRoutes from "./admin/routes/order";
 import adminAnalyticsRoutes from "./admin/routes/analytics";
 import discoveryRoutes from "./customer/routes/discovery";
+import menuRoutes from "./customer/routes/menu";
 
 const app = express();
 
@@ -46,6 +47,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/customer/profile", profileRoutes);
 app.use("/api/customer/addresses", addressRoutes);
 app.use("/api/customer/discovery", discoveryRoutes);
+app.use("/api/customer/menu", menuRoutes);
 
 app.use("/api/admin/categories", adminCategoryRoutes);
 app.use("/api/admin/menu-items", adminMenuItemRoutes);
