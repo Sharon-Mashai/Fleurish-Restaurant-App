@@ -2,8 +2,8 @@
 import api from "./api";
 
 export interface CartItem {
-  id: number;
-  menuItemId: number;
+  id: string | number;
+  menuItemId: string | number;
   name: string;
   description: string | null;
   price: string | number;
@@ -14,7 +14,7 @@ export interface CartItem {
 }
 
 export interface CartData {
-  id: number;
+  id: string | number;
   items: CartItem[];
   subtotal: string | number;
   itemCount: number;
