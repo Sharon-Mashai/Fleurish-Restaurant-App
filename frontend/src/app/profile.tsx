@@ -1,12 +1,27 @@
-
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View,} from "react-native";
+import { useRouter } from "expo-router";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getCustomerProfile, updateCustomerProfile, type CustomerProfile,} from "../services/profile";
+import {
+  getCustomerProfile,
+  updateCustomerProfile,
+  type CustomerProfile,
+} from "../services/profile";
 import AddressSection from "../components/AddressSection";
 
 export default function ProfileScreen() {
+  const router = useRouter();
+
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -28,8 +43,7 @@ export default function ProfileScreen() {
       setContactNumber(data.contact_number ?? "");
     } catch (error: unknown) {
       const message =
-        isAxiosError(error) &&
-        typeof error.response?.data?.message === "string"
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't load your profile. Please try again.";
 
@@ -39,45 +53,45 @@ export default function ProfileScreen() {
     }
   };
 
-useEffect(() => {
-  let isActive = true;
+  useEffect(() => {
+    let isActive = true;
 
-  const fetchProfile = async () => {
-    try {
-      const response = await getCustomerProfile();
+    const fetchProfile = async () => {
+      try {
+        const response = await getCustomerProfile();
 
-      if (!isActive) return;
+        if (!isActive) return;
 
-      const data = response.data;
+        const data = response.data;
 
-      setProfile(data);
-      setFirstName(data.first_name);
-      setLastName(data.last_name);
-      setEmail(data.email);
-      setContactNumber(data.contact_number ?? "");
-    } catch (error: unknown) {
-      if (!isActive) return;
+        setProfile(data);
+        setFirstName(data.first_name);
+        setLastName(data.last_name);
+        setEmail(data.email);
+        setContactNumber(data.contact_number ?? "");
+      } catch (error: unknown) {
+        if (!isActive) return;
 
-      const message =
-        isAxiosError(error) &&
-        typeof error.response?.data?.message === "string"
-          ? error.response.data.message
-          : "We couldn't load your profile. Please try again.";
+        const message =
+          isAxiosError(error) &&
+          typeof error.response?.data?.message === "string"
+            ? error.response.data.message
+            : "We couldn't load your profile. Please try again.";
 
-      Alert.alert("Unable to load profile", message);
-    } finally {
-      if (isActive) {
-        setIsLoading(false);
+        Alert.alert("Unable to load profile", message);
+      } finally {
+        if (isActive) {
+          setIsLoading(false);
+        }
       }
-    }
-  };
+    };
 
-  void fetchProfile();
+    void fetchProfile();
 
-  return () => {
-    isActive = false;
-  };
-}, []);
+    return () => {
+      isActive = false;
+    };
+  }, []);
 
   const handleSave = async () => {
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
@@ -112,8 +126,7 @@ useEffect(() => {
       Alert.alert("Profile updated", "Your changes have been saved.");
     } catch (error: unknown) {
       const message =
-        isAxiosError(error) &&
-        typeof error.response?.data?.message === "string"
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't update your profile. Please try again.";
 
@@ -139,10 +152,13 @@ useEffect(() => {
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.centered}>
           <Text style={styles.errorTitle}>Profile unavailable</Text>
-          <Pressable style={styles.primaryButton} onPress={() => {
-            setIsLoading(true);
-            void loadProfile();
-          }}>
+          <Pressable
+            style={styles.primaryButton}
+            onPress={() => {
+              setIsLoading(true);
+              void loadProfile();
+            }}
+          >
             <Text style={styles.primaryButtonText}>Try again</Text>
           </Pressable>
         </View>
@@ -150,7 +166,8 @@ useEffect(() => {
     );
   }
 
-  const initials = `${profile.first_name.charAt(0)}${profile.last_name.charAt(0)}`.toUpperCase();
+  const initials =
+    `${profile.first_name.charAt(0)}${profile.last_name.charAt(0)}`.toUpperCase();
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -167,9 +184,7 @@ useEffect(() => {
         <View style={styles.headingSection}>
           <Text style={styles.eyebrow}>ACCOUNT</Text>
           <Text style={styles.heading}>My Profile</Text>
-          <Text style={styles.subtitle}>
-            Manage your personal information.
-          </Text>
+          <Text style={styles.subtitle}>Manage your personal information.</Text>
         </View>
 
         <View style={styles.profileCard}>
@@ -273,7 +288,21 @@ useEffect(() => {
             </Pressable>
           </View>
         )}
-                <AddressSection />
+
+        <Pressable
+          style={styles.ordersLink}
+          onPress={() => router.push("/orders")}
+        >
+          <View style={styles.ordersLinkContent}>
+            <Text style={styles.ordersLinkTitle}>My Orders</Text>
+            <Text style={styles.ordersLinkSubtitle}>
+              View your order history and payment details.
+            </Text>
+          </View>
+          <Text style={styles.ordersLinkArrow}>{"›"}</Text>
+        </Pressable>
+
+        <AddressSection />
       </ScrollView>
     </SafeAreaView>
   );
@@ -459,6 +488,37 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.6,
+  },
+  ordersLink: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 8,
+    padding: 18,
+    marginTop: 32,
+    marginBottom: 28,
+    borderWidth: 1,
+    borderColor: "#E9E0D2",
+  },
+  ordersLinkContent: {
+    flex: 1,
+  },
+  ordersLinkTitle: {
+    color: "#171717",
+    fontFamily: "PlayfairDisplay-SemiBold",
+    fontSize: 19,
+  },
+  ordersLinkSubtitle: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+    marginTop: 5,
+  },
+  ordersLinkArrow: {
+    color: "#171717",
+    fontSize: 26,
+    marginLeft: 12,
   },
   memberSince: {
     color: "#929292",
