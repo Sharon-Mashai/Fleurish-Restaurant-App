@@ -1,10 +1,15 @@
+
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View,} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
+import { useAppDispatch } from "../../hooks/redux";
+import { setCart } from "../../redux/slices/cartSlice";
+import { addToCart } from "../../services/cart";
 import { getFoodDetails, type FoodDetailsResponse,} from "../../services/food";
 
 export default function FoodDetailsScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const foodId = Array.isArray(id) ? id[0] : id;
@@ -14,6 +19,9 @@ export default function FoodDetailsScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
+  const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [cartMessage, setCartMessage] = useState<string | null>(null);
+  const [cartError, setCartError] = useState<string | null>(null);
 
   const loadFood = useCallback(async (isActive: () => boolean) => {
     if (!Number.isInteger(parsedFoodId) || parsedFoodId <= 0) {
@@ -56,6 +64,30 @@ export default function FoodDetailsScreen() {
       clearTimeout(timeout);
     };
   }, [loadFood, retryCount]);
+
+  const handleAddToCart = async () => {
+    if (!food || isAddingToCart) {
+      return;
+    }
+
+    try {
+      setIsAddingToCart(true);
+      setCartMessage(null);
+      setCartError(null);
+
+      const response = await addToCart({
+        menuItemId: food.item.id,
+        quantity: 1,
+      });
+
+      dispatch(setCart(response.data));
+      setCartMessage("This dish has been added to your cart.");
+    } catch {
+      setCartError("We couldn't add this dish. Please try again.");
+    } finally {
+      setIsAddingToCart(false);
+    }
+  };
 
   const formatPrice = (price: string | number) => {
     const amount = Number(price);
@@ -170,6 +202,31 @@ export default function FoodDetailsScreen() {
                 ))}
               </View>
             ) : null}
+
+            <View style={styles.cartSection}>
+              {cartMessage ? (
+                <Text style={styles.cartSuccess}>{cartMessage}</Text>
+              ) : null}
+
+              {cartError ? (
+                <Text style={styles.cartError}>{cartError}</Text>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                disabled={isAddingToCart}
+                onPress={handleAddToCart}
+                style={({ pressed }) => [
+                  styles.addToCartButton,
+                  pressed && styles.buttonPressed,
+                  isAddingToCart && styles.disabledButton,
+                ]}
+              >
+                <Text style={styles.addToCartButtonText}>
+                  {isAddingToCart ? "ADDING TO CART..." : "ADD TO CART"}
+                </Text>
+              </Pressable>
+            </View>
           </>
         ) : null}
       </ScrollView>
@@ -291,6 +348,37 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#929292",
     marginTop: 7,
+  },
+  cartSection: {
+    marginTop: 28,
+  },
+  addToCartButton: {
+    backgroundColor: "#171717",
+    paddingVertical: 18,
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addToCartButtonText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 11,
+    letterSpacing: 1.5,
+    color: "#FFFFFF",
+  },
+  cartSuccess: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+    color: "#477A55",
+    marginBottom: 12,
+  },
+  cartError: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+    color: "#B54747",
+    marginBottom: 12,
+  },
+  disabledButton: {
+    opacity: 0.5,
   },
   centerState: {
     minHeight: 360,

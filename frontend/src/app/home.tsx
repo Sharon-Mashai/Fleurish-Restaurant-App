@@ -1,21 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text,View,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
-import { useAppSelector } from "../redux/hooks";
-import {
-  getCustomerDiscovery,
-  type CustomerDiscovery,
-} from "../services/discovery";
+import { useAppSelector } from "../hooks/redux";
+import { getCustomerDiscovery,type CustomerDiscovery,} from "../services/discovery";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);

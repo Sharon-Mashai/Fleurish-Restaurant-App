@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Provider } from "react-redux";
 import { store } from "./store";
-import { setCredentials } from "./authSlice";
+import { setCredentials } from "./slices/authSlice";
 import {
   getAuthSession,
   clearAuthSession,

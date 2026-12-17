@@ -6,8 +6,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { isAxiosError } from "axios";
 import { loginUser } from "../services/auth";
 import { saveAuthSession } from "../services/authStorage";
-import { setCredentials } from "../redux/authSlice";
-import { useAppDispatch } from "../redux/hooks";
+import { setCredentials } from "../redux/slices/authSlice";
+import { useAppDispatch } from "../hooks/redux";
 
 export default function LoginScreen() {
   const router = useRouter();

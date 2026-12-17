@@ -1,7 +1,7 @@
 
 import { createSlice, type PayloadAction } from "@reduxjs/toolkit";
-import type { RegisteredUser } from "../services/auth";
-import type { AuthSession } from "../services/authStorage.types";
+import type { RegisteredUser } from "../../services/auth";
+import type { AuthSession } from "../../services/authStorage.types";
 
 interface AuthState {
   user: RegisteredUser | null;

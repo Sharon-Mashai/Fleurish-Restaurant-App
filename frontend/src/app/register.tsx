@@ -4,8 +4,8 @@ import { registerUser } from "../services/auth";
 import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useAppDispatch } from "../redux/hooks";
-import { setCredentials } from "../redux/authSlice";
+import { useAppDispatch } from "../hooks/redux";
+import { setCredentials } from "../redux/slices/authSlice";
 import { saveAuthSession } from "../services/authStorage";
 
 export default function RegisterScreen() {
