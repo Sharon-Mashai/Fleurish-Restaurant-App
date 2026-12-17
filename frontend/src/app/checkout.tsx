@@ -1,7 +1,7 @@
-
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -14,17 +14,16 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
 import { getCart, CartData } from "../services/cart";
-import {
-  getCustomerAddresses,
-  CustomerAddress,
-} from "../services/address";
+import { getCustomerAddresses, CustomerAddress } from "../services/address";
 import { initializeCheckout } from "../services/checkout";
 
 const DELIVERY_FEE = 12;
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
-  return Number.isFinite(amount) ? `R ${amount.toFixed(2)}` : "Price unavailable";
+  return Number.isFinite(amount)
+    ? `R ${amount.toFixed(2)}`
+    : "Price unavailable";
 };
 
 export default function CheckoutScreen() {
@@ -33,7 +32,9 @@ export default function CheckoutScreen() {
 
   const [cart, setCart] = useState<CartData | null>(null);
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
-  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(null);
+  const [selectedAddressId, setSelectedAddressId] = useState<number | null>(
+    null,
+  );
   const [specialInstructions, setSpecialInstructions] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPaying, setIsPaying] = useState(false);
@@ -118,6 +119,11 @@ export default function CheckoutScreen() {
         specialInstructions: specialInstructions.trim() || undefined,
       });
 
+      if (Platform.OS === "web") {
+        window.location.assign(response.data.authorizationUrl);
+        return;
+      }
+
       const callbackUrl = Linking.createURL("checkout/callback");
 
       const result = await WebBrowser.openAuthSessionAsync(
@@ -126,7 +132,9 @@ export default function CheckoutScreen() {
       );
 
       if (result.type === "cancel" || result.type === "dismiss") {
-        setError("Payment was not completed. You can try again when you're ready.");
+        setError(
+          "Payment was not completed. You can try again when you're ready.",
+        );
       } else if (result.type === "success" && result.url) {
         const callback = Linking.parse(result.url);
         const reference = callback.queryParams?.reference;
@@ -137,7 +145,9 @@ export default function CheckoutScreen() {
             params: { reference },
           });
         } else {
-          setError("We couldn't retrieve your payment reference. Please contact support.");
+          setError(
+            "We couldn't retrieve your payment reference. Please contact support.",
+          );
         }
       }
     } catch (paymentError) {
@@ -182,7 +192,9 @@ export default function CheckoutScreen() {
           {isLoading ? (
             <View style={styles.stateContainer}>
               <ActivityIndicator size="large" color="#343A31" />
-              <Text style={styles.stateMessage}>Preparing your checkout...</Text>
+              <Text style={styles.stateMessage}>
+                Preparing your checkout...
+              </Text>
             </View>
           ) : error && !cart ? (
             <View style={styles.stateContainer}>
@@ -219,11 +231,13 @@ export default function CheckoutScreen() {
                 {addresses.length === 0 ? (
                   <View style={styles.addressEmpty}>
                     <Text style={styles.addressEmptyText}>
-                        {/* eslint-disable-next-line react/no-unescaped-entities */}
+                      {/* eslint-disable-next-line react/no-unescaped-entities */}
                       You haven't saved a delivery address yet.
                     </Text>
                     <Pressable onPress={() => router.push("/profile")}>
-                      <Text style={styles.textLink}>ADD ADDRESS IN PROFILE</Text>
+                      <Text style={styles.textLink}>
+                        ADD ADDRESS IN PROFILE
+                      </Text>
                     </Pressable>
                   </View>
                 ) : (
@@ -248,7 +262,9 @@ export default function CheckoutScreen() {
                               isSelected && styles.radioOuterSelected,
                             ]}
                           >
-                            {isSelected ? <View style={styles.radioInner} /> : null}
+                            {isSelected ? (
+                              <View style={styles.radioInner} />
+                            ) : null}
                           </View>
 
                           <View style={styles.addressDetails}>
@@ -317,7 +333,9 @@ export default function CheckoutScreen() {
                     <Text style={styles.paymentIconText}>CARD</Text>
                   </View>
                   <View style={styles.paymentDetails}>
-                    <Text style={styles.paymentTitle}>Credit or Debit Card</Text>
+                    <Text style={styles.paymentTitle}>
+                      Credit or Debit Card
+                    </Text>
                     <Text style={styles.paymentDescription}>
                       Secure payment through Paystack
                     </Text>
@@ -359,16 +377,12 @@ export default function CheckoutScreen() {
                 </View>
               </View>
 
-              {error ? (
-                <Text style={styles.errorMessage}>{error}</Text>
-              ) : null}
+              {error ? <Text style={styles.errorMessage}>{error}</Text> : null}
 
               <Pressable
                 accessibilityRole="button"
                 disabled={
-                  isPaying ||
-                  !selectedAddress ||
-                  addresses.length === 0
+                  isPaying || !selectedAddress || addresses.length === 0
                 }
                 onPress={() => void handlePayment()}
                 style={[
