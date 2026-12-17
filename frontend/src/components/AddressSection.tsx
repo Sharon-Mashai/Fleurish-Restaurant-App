@@ -1,13 +1,39 @@
-
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import { ActivityIndicator, Pressable, StyleSheet, Text, View,} from "react-native";
-import { getCustomerAddresses, type CustomerAddress,} from "../services/address";
+import {
+  ActivityIndicator,
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import {
+  createCustomerAddress,
+  getCustomerAddresses,
+  type AddressLabel,
+  type CustomerAddress,
+} from "../services/address";
+
+const initialForm = {
+  label: "Home" as AddressLabel,
+  recipientName: "",
+  contactNumber: "",
+  streetAddress: "",
+  suburb: "",
+  city: "",
+  province: "",
+  postalCode: "",
+};
 
 export default function AddressSection() {
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState(initialForm);
+  const [isSaving, setIsSaving] = useState(false);
 
   const loadAddresses = async () => {
     setIsLoading(true);
@@ -18,8 +44,7 @@ export default function AddressSection() {
       setAddresses(response.data);
     } catch (error: unknown) {
       const message =
-        isAxiosError(error) &&
-        typeof error.response?.data?.message === "string"
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't load your saved addresses. Please try again.";
 
@@ -63,6 +88,65 @@ export default function AddressSection() {
     };
   }, []);
 
+  const updateField = (field: keyof typeof initialForm, value: string) => {
+    setForm((current) => ({
+      ...current,
+      [field]: value,
+    }));
+  };
+
+  const handleSaveAddress = async () => {
+    const requiredFields = [
+      form.recipientName,
+      form.contactNumber,
+      form.streetAddress,
+      form.suburb,
+      form.city,
+      form.province,
+    ];
+
+    if (requiredFields.some((field) => !field.trim())) {
+      Alert.alert(
+        "Missing information",
+        "Complete all required delivery address fields.",
+      );
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      await createCustomerAddress({
+        label: form.label,
+        recipientName: form.recipientName.trim(),
+        contactNumber: form.contactNumber.trim(),
+        streetAddress: form.streetAddress.trim(),
+        suburb: form.suburb.trim(),
+        city: form.city.trim(),
+        province: form.province.trim(),
+        postalCode: form.postalCode.trim() || null,
+      });
+
+      setForm(initialForm);
+      setShowForm(false);
+
+      const response = await getCustomerAddresses();
+      setAddresses(response.data);
+      setErrorMessage("");
+
+      Alert.alert("Address saved", "Your delivery address has been added.");
+    } catch (error: unknown) {
+      const message =
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
+          ? error.response.data.message
+          : "We couldn't save your address. Please try again.";
+
+      Alert.alert("Unable to save address", message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const formatAddress = (address: CustomerAddress) =>
     [
       address.street_address,
@@ -75,16 +159,106 @@ export default function AddressSection() {
       .filter(Boolean)
       .join(", ");
 
+  const renderInput = (
+    label: string,
+    field: keyof typeof initialForm,
+    placeholder: string,
+    keyboardType: "default" | "phone-pad" = "default",
+  ) => (
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <TextInput
+        style={styles.input}
+        value={form[field]}
+        onChangeText={(value) => updateField(field, value)}
+        placeholder={placeholder}
+        placeholderTextColor="#929292"
+        keyboardType={keyboardType}
+        autoCapitalize="words"
+      />
+    </View>
+  );
+
   return (
     <View style={styles.container}>
       <View style={styles.sectionHeader}>
-        <View>
+        <View style={styles.sectionHeading}>
           <Text style={styles.sectionTitle}>Delivery Addresses</Text>
           <Text style={styles.sectionSubtitle}>
             Your saved delivery locations.
           </Text>
         </View>
+
+        <Pressable
+          style={styles.addButton}
+          onPress={() => setShowForm((current) => !current)}
+        >
+          <Text style={styles.addButtonText}>
+            {showForm ? "CANCEL" : "+ ADD"}
+          </Text>
+        </Pressable>
       </View>
+
+      {showForm && (
+        <View style={styles.formCard}>
+          <Text style={styles.formTitle}>New Delivery Address</Text>
+          <Text style={styles.formSubtitle}>
+            Enter the details for your delivery location.
+          </Text>
+
+          <Text style={styles.label}>ADDRESS LABEL</Text>
+          <View style={styles.labelOptions}>
+            {(["Home", "Work", "Other"] as AddressLabel[]).map((label) => (
+              <Pressable
+                key={label}
+                style={[
+                  styles.labelOption,
+                  form.label === label && styles.selectedLabelOption,
+                ]}
+                onPress={() => updateField("label", label)}
+              >
+                <Text
+                  style={[
+                    styles.labelOptionText,
+                    form.label === label && styles.selectedLabelOptionText,
+                  ]}
+                >
+                  {label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+
+          {renderInput("RECIPIENT NAME", "recipientName", "Full name")}
+          {renderInput(
+            "CONTACT NUMBER",
+            "contactNumber",
+            "Phone number",
+            "phone-pad",
+          )}
+          {renderInput(
+            "STREET ADDRESS",
+            "streetAddress",
+            "House number and street",
+          )}
+          {renderInput("SUBURB", "suburb", "Suburb")}
+          {renderInput("CITY", "city", "City")}
+          {renderInput("PROVINCE", "province", "Province")}
+          {renderInput("POSTAL CODE (OPTIONAL)", "postalCode", "Postal code")}
+
+          <Pressable
+            style={[styles.saveButton, isSaving && styles.disabledButton]}
+            disabled={isSaving}
+            onPress={() => void handleSaveAddress()}
+          >
+            {isSaving ? (
+              <ActivityIndicator color="#FFFFFF" />
+            ) : (
+              <Text style={styles.saveButtonText}>Save Address</Text>
+            )}
+          </Pressable>
+        </View>
+      )}
 
       {isLoading ? (
         <View style={styles.stateContainer}>
@@ -119,17 +293,11 @@ export default function AddressSection() {
                 )}
               </View>
 
-              <Text style={styles.recipientName}>
-                {address.recipient_name}
-              </Text>
+              <Text style={styles.recipientName}>{address.recipient_name}</Text>
 
-              <Text style={styles.addressText}>
-                {formatAddress(address)}
-              </Text>
+              <Text style={styles.addressText}>{formatAddress(address)}</Text>
 
-              <Text style={styles.contactText}>
-                {address.contact_number}
-              </Text>
+              <Text style={styles.contactText}>{address.contact_number}</Text>
             </View>
           ))}
         </View>
@@ -143,7 +311,13 @@ const styles = StyleSheet.create({
     marginTop: 36,
   },
   sectionHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
     marginBottom: 20,
+  },
+  sectionHeading: {
+    flex: 1,
   },
   sectionTitle: {
     color: "#171717",
@@ -155,6 +329,101 @@ const styles = StyleSheet.create({
     fontFamily: "Montserrat-Regular",
     fontSize: 12,
     marginTop: 6,
+  },
+  addButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    backgroundColor: "#171717",
+    borderRadius: 6,
+  },
+  addButtonText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  formCard: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E8E4DD",
+    padding: 18,
+    marginBottom: 18,
+    gap: 16,
+  },
+  formTitle: {
+    color: "#171717",
+    fontFamily: "PlayfairDisplay-SemiBold",
+    fontSize: 19,
+  },
+  formSubtitle: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+    lineHeight: 18,
+    marginTop: -10,
+  },
+  label: {
+    color: "#929292",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 10,
+    letterSpacing: 1,
+  },
+  labelOptions: {
+    flexDirection: "row",
+    gap: 8,
+  },
+  labelOption: {
+    flex: 1,
+    minHeight: 42,
+    borderWidth: 1,
+    borderColor: "#DDD8D0",
+    borderRadius: 7,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  selectedLabelOption: {
+    backgroundColor: "#171717",
+    borderColor: "#171717",
+  },
+  labelOptionText: {
+    color: "#666666",
+    fontFamily: "Montserrat-Medium",
+    fontSize: 11,
+  },
+  selectedLabelOptionText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat-SemiBold",
+  },
+  field: {
+    gap: 8,
+  },
+  input: {
+    minHeight: 48,
+    borderWidth: 1,
+    borderColor: "#DDD8D0",
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    color: "#171717",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 12,
+    backgroundColor: "#FFFFFF",
+  },
+  saveButton: {
+    minHeight: 50,
+    backgroundColor: "#171717",
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 4,
+  },
+  saveButtonText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 12,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   stateContainer: {
     alignItems: "center",
