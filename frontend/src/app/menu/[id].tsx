@@ -146,7 +146,21 @@ export default function CategoryMenuScreen() {
             ) : (
               <View style={styles.menuList}>
                 {menu.menuItems.map((item) => (
-                  <View key={item.id} style={styles.menuCard}>
+                  <Pressable
+  key={item.id}
+  accessibilityRole="button"
+  accessibilityLabel={`View ${item.name} details`}
+  onPress={() =>
+    router.push({
+      pathname: "/food/[id]",
+      params: { id: String(item.id) },
+    })
+  }
+  style={({ pressed }) => [
+    styles.menuCard,
+    pressed && styles.buttonPressed,
+  ]}
+>
                     {item.imageUrl ? (
                       <Image
                         source={{ uri: item.imageUrl }}
@@ -178,7 +192,7 @@ export default function CategoryMenuScreen() {
                         {formatPrice(item.price)}
                       </Text>
                     </View>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             )}

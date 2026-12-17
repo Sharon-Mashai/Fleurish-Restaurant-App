@@ -303,7 +303,21 @@ export default function HomeScreen() {
             {discovery?.featuredItems.length ? (
               <View style={styles.featuredList}>
                 {discovery.featuredItems.map((item) => (
-                  <View key={item.id} style={styles.featuredCard}>
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${item.name} details`}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/food/[id]",
+                        params: { id: String(item.id) },
+                      })
+                    }
+                    style={({ pressed }) => [
+                      styles.featuredCard,
+                      pressed && styles.buttonPressed,
+                    ]}
+                  >
                     {item.imageUrl ? (
                       <Image
                         source={{ uri: item.imageUrl }}
@@ -337,7 +351,7 @@ export default function HomeScreen() {
                         {formatPrice(item.price)}
                       </Text>
                     </View>
-                  </View>
+                  </Pressable>
                 ))}
               </View>
             ) : (
