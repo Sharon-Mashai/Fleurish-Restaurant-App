@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Image, Pressable, RefreshControl, ScrollView, StyleSheet, Text,View,} from "react-native";
+import { ActivityIndicator, Image,Pressable,RefreshControl, ScrollView, StyleSheet,Text, View,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAppSelector } from "../hooks/redux";
-import { getCustomerDiscovery,type CustomerDiscovery,} from "../services/discovery";
+import { getCustomerDiscovery, type CustomerDiscovery,} from "../services/discovery";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -131,19 +131,33 @@ export default function HomeScreen() {
               <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
             </View>
 
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Open your profile"
-              onPress={() => router.push("/profile")}
-              style={({ pressed }) => [
-                styles.profileButton,
-                pressed && styles.buttonPressed,
-              ]}
-            >
-              <Text style={styles.profileInitial}>
-                {firstName.charAt(0).toUpperCase()}
-              </Text>
-            </Pressable>
+            <View style={styles.headerActions}>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open shopping cart"
+                onPress={() => router.push("/cart")}
+                style={({ pressed }) => [
+                  styles.cartButton,
+                  pressed && styles.buttonPressed,
+                ]}
+              >
+                <Text style={styles.cartButtonText}>CART</Text>
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Open your profile"
+                onPress={() => router.push("/profile")}
+                style={({ pressed }) => [
+                  styles.profileButton,
+                  pressed && styles.buttonPressed,
+                ]}
+              >
+                <Text style={styles.profileInitial}>
+                  {firstName.charAt(0).toUpperCase()}
+                </Text>
+              </Pressable>
+            </View>
           </View>
 
           <View style={styles.greeting}>
@@ -391,6 +405,26 @@ const styles = StyleSheet.create({
     letterSpacing: 2.2,
     color: "#929292",
     marginTop: 4,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  cartButton: {
+    height: 42,
+    paddingHorizontal: 16,
+    borderRadius: 21,
+    borderWidth: 1,
+    borderColor: "#343A31",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cartButtonText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+    color: "#343A31",
   },
   profileButton: {
     width: 42,
