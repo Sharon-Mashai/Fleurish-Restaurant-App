@@ -13,6 +13,7 @@ import adminOrderRoutes from "./admin/routes/order";
 import adminAnalyticsRoutes from "./admin/routes/analytics";
 import discoveryRoutes from "./customer/routes/discovery";
 import menuRoutes from "./customer/routes/menu";
+import cartRoutes from "./customer/routes/cart";
 
 const app = express();
 
@@ -48,6 +49,7 @@ app.use("/api/customer/profile", profileRoutes);
 app.use("/api/customer/addresses", addressRoutes);
 app.use("/api/customer/discovery", discoveryRoutes);
 app.use("/api/customer/menu", menuRoutes);
+app.use("/api/customer/cart", cartRoutes);
 
 app.use("/api/admin/categories", adminCategoryRoutes);
 app.use("/api/admin/menu-items", adminMenuItemRoutes);
