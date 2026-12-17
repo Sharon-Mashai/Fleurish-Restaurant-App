@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
@@ -57,7 +56,7 @@ export default function HomeScreen() {
     }
   }, []);
 
-   useEffect(() => {
+  useEffect(() => {
     let isActive = true;
 
     const fetchDiscovery = async () => {
@@ -194,7 +193,7 @@ export default function HomeScreen() {
                   </Text>
                 ) : null}
 
-                {(restaurant.city || restaurant.province) ? (
+                {restaurant.city || restaurant.province ? (
                   <Text style={styles.locationText}>
                     {[restaurant.city, restaurant.province]
                       .filter(Boolean)
@@ -248,7 +247,21 @@ export default function HomeScreen() {
                 contentContainerStyle={styles.categoryList}
               >
                 {discovery.categories.map((category) => (
-                  <View key={category.id} style={styles.categoryCard}>
+                  <Pressable
+                    key={category.id}
+                    accessibilityRole="button"
+                    accessibilityLabel={`View ${category.name} menu`}
+                    onPress={() =>
+                      router.push({
+                        pathname: "/menu/[id]",
+                        params: { id: String(category.id) },
+                      })
+                    }
+                    style={({ pressed }) => [
+                      styles.categoryCard,
+                      pressed && styles.buttonPressed,
+                    ]}
+                  >
                     {category.imageUrl ? (
                       <Image
                         source={{ uri: category.imageUrl }}
@@ -266,7 +279,7 @@ export default function HomeScreen() {
                     <Text style={styles.categoryName} numberOfLines={2}>
                       {category.name}
                     </Text>
-                  </View>
+                  </Pressable>
                 ))}
               </ScrollView>
             ) : (
@@ -334,9 +347,7 @@ export default function HomeScreen() {
             )}
           </View>
 
-          <Text style={styles.footer}>
-            GOOD FOOD. GOOD MOMENTS.
-          </Text>
+          <Text style={styles.footer}>GOOD FOOD. GOOD MOMENTS.</Text>
         </View>
       </ScrollView>
     </SafeAreaView>
