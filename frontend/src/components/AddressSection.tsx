@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import {
@@ -13,6 +14,7 @@ import {
   createCustomerAddress,
   getCustomerAddresses,
   updateCustomerAddress,
+  setDefaultCustomerAddress,
   type AddressLabel,
   type CustomerAddress,
 } from "../services/address";
@@ -36,6 +38,7 @@ export default function AddressSection() {
   const [form, setForm] = useState(initialForm);
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [settingDefaultId, setSettingDefaultId] = useState<number | null>(null);
 
   const loadAddresses = async () => {
     setIsLoading(true);
@@ -188,6 +191,31 @@ export default function AddressSection() {
       );
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleSetDefault = async (addressId: number) => {
+    setSettingDefaultId(addressId);
+
+    try {
+      await setDefaultCustomerAddress(addressId);
+
+      const response = await getCustomerAddresses();
+      setAddresses(response.data);
+
+      Alert.alert(
+        "Default address updated",
+        "Your default delivery address has been changed.",
+      );
+    } catch (error: unknown) {
+      const message =
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
+          ? error.response.data.message
+          : "We couldn't update your default address. Please try again.";
+
+      Alert.alert("Unable to update address", message);
+    } finally {
+      setSettingDefaultId(null);
     }
   };
 
@@ -363,6 +391,20 @@ export default function AddressSection() {
               >
                 <Text style={styles.editButtonText}>EDIT ADDRESS</Text>
               </Pressable>
+
+              {!address.is_default && (
+                <Pressable
+                  style={styles.editButton}
+                  disabled={settingDefaultId !== null}
+                  onPress={() => void handleSetDefault(address.id)}
+                >
+                  {settingDefaultId === address.id ? (
+                    <ActivityIndicator size="small" color="#171717" />
+                  ) : (
+                    <Text style={styles.editButtonText}>SET AS DEFAULT</Text>
+                  )}
+                </Pressable>
+              )}
             </View>
           ))}
         </View>
