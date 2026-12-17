@@ -12,6 +12,7 @@ import {
 import {
   createCustomerAddress,
   getCustomerAddresses,
+  updateCustomerAddress,
   type AddressLabel,
   type CustomerAddress,
 } from "../services/address";
@@ -33,6 +34,7 @@ export default function AddressSection() {
   const [errorMessage, setErrorMessage] = useState("");
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(initialForm);
+  const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
 
   const loadAddresses = async () => {
@@ -95,6 +97,34 @@ export default function AddressSection() {
     }));
   };
 
+  const openAddForm = () => {
+    setForm(initialForm);
+    setEditingAddressId(null);
+    setShowForm(true);
+  };
+
+  const openEditForm = (address: CustomerAddress) => {
+    setForm({
+      label: address.label,
+      recipientName: address.recipient_name,
+      contactNumber: address.contact_number,
+      streetAddress: address.street_address,
+      suburb: address.suburb,
+      city: address.city,
+      province: address.province,
+      postalCode: address.postal_code ?? "",
+    });
+
+    setEditingAddressId(address.id);
+    setShowForm(true);
+  };
+
+  const closeForm = () => {
+    setForm(initialForm);
+    setEditingAddressId(null);
+    setShowForm(false);
+  };
+
   const handleSaveAddress = async () => {
     const requiredFields = [
       form.recipientName,
@@ -116,7 +146,7 @@ export default function AddressSection() {
     setIsSaving(true);
 
     try {
-      await createCustomerAddress({
+      const payload = {
         label: form.label,
         recipientName: form.recipientName.trim(),
         contactNumber: form.contactNumber.trim(),
@@ -125,23 +155,37 @@ export default function AddressSection() {
         city: form.city.trim(),
         province: form.province.trim(),
         postalCode: form.postalCode.trim() || null,
-      });
+      };
 
-      setForm(initialForm);
-      setShowForm(false);
+      const isEditing = editingAddressId !== null;
+
+      if (editingAddressId !== null) {
+        await updateCustomerAddress(editingAddressId, payload);
+      } else {
+        await createCustomerAddress(payload);
+      }
 
       const response = await getCustomerAddresses();
       setAddresses(response.data);
       setErrorMessage("");
+      closeForm();
 
-      Alert.alert("Address saved", "Your delivery address has been added.");
+      Alert.alert(
+        isEditing ? "Address updated" : "Address saved",
+        isEditing
+          ? "Your delivery address has been updated."
+          : "Your delivery address has been added.",
+      );
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't save your address. Please try again.";
 
-      Alert.alert("Unable to save address", message);
+      Alert.alert(
+        editingAddressId !== null ? "Update failed" : "Unable to save address",
+        message,
+      );
     } finally {
       setIsSaving(false);
     }
@@ -191,7 +235,13 @@ export default function AddressSection() {
 
         <Pressable
           style={styles.addButton}
-          onPress={() => setShowForm((current) => !current)}
+          onPress={() => {
+            if (showForm) {
+              closeForm();
+            } else {
+              openAddForm();
+            }
+          }}
         >
           <Text style={styles.addButtonText}>
             {showForm ? "CANCEL" : "+ ADD"}
@@ -201,12 +251,18 @@ export default function AddressSection() {
 
       {showForm && (
         <View style={styles.formCard}>
-          <Text style={styles.formTitle}>New Delivery Address</Text>
+          <Text style={styles.formTitle}>
+            {editingAddressId !== null
+              ? "Edit Delivery Address"
+              : "New Delivery Address"}
+          </Text>
+
           <Text style={styles.formSubtitle}>
             Enter the details for your delivery location.
           </Text>
 
           <Text style={styles.label}>ADDRESS LABEL</Text>
+
           <View style={styles.labelOptions}>
             {(["Home", "Work", "Other"] as AddressLabel[]).map((label) => (
               <Pressable
@@ -254,7 +310,9 @@ export default function AddressSection() {
             {isSaving ? (
               <ActivityIndicator color="#FFFFFF" />
             ) : (
-              <Text style={styles.saveButtonText}>Save Address</Text>
+              <Text style={styles.saveButtonText}>
+                {editingAddressId !== null ? "Update Address" : "Save Address"}
+              </Text>
             )}
           </Pressable>
         </View>
@@ -298,6 +356,13 @@ export default function AddressSection() {
               <Text style={styles.addressText}>{formatAddress(address)}</Text>
 
               <Text style={styles.contactText}>{address.contact_number}</Text>
+
+              <Pressable
+                style={styles.editButton}
+                onPress={() => openEditForm(address)}
+              >
+                <Text style={styles.editButtonText}>EDIT ADDRESS</Text>
+              </Pressable>
             </View>
           ))}
         </View>
@@ -521,5 +586,16 @@ const styles = StyleSheet.create({
     fontFamily: "Montserrat-Regular",
     fontSize: 11,
     marginTop: 10,
+  },
+  editButton: {
+    alignSelf: "flex-start",
+    marginTop: 16,
+    paddingVertical: 8,
+  },
+  editButtonText: {
+    color: "#171717",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
   },
 });
