@@ -320,6 +320,32 @@ export default function AdminDashboardScreen() {
         </View>
       </View>
 
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Menu management</Text>
+        <Text style={styles.sectionSubtitle}>
+          Manage your restaurant dishes and availability.
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.managementButton,
+            pressed && styles.managementButtonPressed,
+          ]}
+          onPress={() => router.push("/admin/menu-items")}
+        >
+          <View>
+            <Text style={styles.managementButtonTitle}>
+              Menu Item Management
+            </Text>
+            <Text style={styles.managementButtonSubtitle}>
+              Add, edit and remove dishes
+            </Text>
+          </View>
+          <Text style={styles.managementArrow}>{"→"}</Text>
+        </Pressable>
+      </View>
+
       <Text style={styles.footerText}>FLEURISH ADMINISTRATION</Text>
     </ScrollView>
   );
@@ -624,6 +650,32 @@ const styles = StyleSheet.create({
     textAlign: "center",
     lineHeight: 20,
     marginBottom: 22,
+  },
+  managementButton: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 18,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+  },
+  managementButtonPressed: {
+    opacity: 0.7,
+  },
+  managementButtonTitle: {
+    color: "#171717",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 12,
+  },
+  managementButtonSubtitle: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+    marginTop: 6,
+  },
+  managementArrow: {
+    color: "#171717",
+    fontSize: 22,
   },
   footerText: {
     color: "#B0AAA0",
