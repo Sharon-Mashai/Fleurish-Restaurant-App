@@ -30,6 +30,10 @@ const initialForm = {
   postalCode: "",
 };
 
+type AddressFormErrors = Partial<
+  Record<keyof typeof initialForm, string>
+>;
+
 export default function AddressSection() {
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -39,6 +43,7 @@ export default function AddressSection() {
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [settingDefaultId, setSettingDefaultId] = useState<number | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<AddressFormErrors>({});
 
   const loadAddresses = async () => {
     setIsLoading(true);
@@ -98,10 +103,16 @@ export default function AddressSection() {
       ...current,
       [field]: value,
     }));
+
+    setFieldErrors((current) => ({
+      ...current,
+      [field]: "",
+    }));
   };
 
   const openAddForm = () => {
     setForm(initialForm);
+    setFieldErrors({});
     setEditingAddressId(null);
     setShowForm(true);
   };
@@ -118,31 +129,48 @@ export default function AddressSection() {
       postalCode: address.postal_code ?? "",
     });
 
+    setFieldErrors({});
     setEditingAddressId(address.id);
     setShowForm(true);
   };
 
   const closeForm = () => {
     setForm(initialForm);
+    setFieldErrors({});
     setEditingAddressId(null);
     setShowForm(false);
   };
 
   const handleSaveAddress = async () => {
-    const requiredFields = [
-      form.recipientName,
-      form.contactNumber,
-      form.streetAddress,
-      form.suburb,
-      form.city,
-      form.province,
-    ];
+    const errors: AddressFormErrors = {};
 
-    if (requiredFields.some((field) => !field.trim())) {
-      Alert.alert(
-        "Missing information",
-        "Complete all required delivery address fields.",
-      );
+    if (!form.recipientName.trim()) {
+      errors.recipientName = "Recipient name is required.";
+    }
+
+    if (!form.contactNumber.trim()) {
+      errors.contactNumber = "Contact number is required.";
+    }
+
+    if (!form.streetAddress.trim()) {
+      errors.streetAddress = "Street address is required.";
+    }
+
+    if (!form.suburb.trim()) {
+      errors.suburb = "Suburb is required.";
+    }
+
+    if (!form.city.trim()) {
+      errors.city = "City is required.";
+    }
+
+    if (!form.province.trim()) {
+      errors.province = "Province is required.";
+    }
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
       return;
     }
 
@@ -236,11 +264,19 @@ export default function AddressSection() {
     field: keyof typeof initialForm,
     placeholder: string,
     keyboardType: "default" | "phone-pad" = "default",
+    required = false,
   ) => (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
+      <View style={styles.inputLabelRow}>
+        <Text style={styles.label}>{label}</Text>
+        {required && <Text style={styles.requiredMark}>*</Text>}
+      </View>
+
       <TextInput
-        style={styles.input}
+        style={[
+          styles.input,
+          fieldErrors[field] ? styles.inputError : null,
+        ]}
         value={form[field]}
         onChangeText={(value) => updateField(field, value)}
         placeholder={placeholder}
@@ -248,6 +284,10 @@ export default function AddressSection() {
         keyboardType={keyboardType}
         autoCapitalize="words"
       />
+
+      {fieldErrors[field] ? (
+        <Text style={styles.fieldErrorText}>{fieldErrors[field]}</Text>
+      ) : null}
     </View>
   );
 
@@ -313,21 +353,24 @@ export default function AddressSection() {
             ))}
           </View>
 
-          {renderInput("RECIPIENT NAME", "recipientName", "Full name")}
+          {renderInput("RECIPIENT NAME", "recipientName", "Full name", "default", true)}
           {renderInput(
             "CONTACT NUMBER",
             "contactNumber",
             "Phone number",
             "phone-pad",
+            true,
           )}
           {renderInput(
             "STREET ADDRESS",
             "streetAddress",
             "House number and street",
+            "default",
+            true,
           )}
-          {renderInput("SUBURB", "suburb", "Suburb")}
-          {renderInput("CITY", "city", "City")}
-          {renderInput("PROVINCE", "province", "Province")}
+          {renderInput("SUBURB", "suburb", "Suburb", "default", true)}
+          {renderInput("CITY", "city", "City", "default", true)}
+          {renderInput("PROVINCE", "province", "Province", "default", true)}
           {renderInput("POSTAL CODE (OPTIONAL)", "postalCode", "Postal code")}
 
           <Pressable
@@ -476,6 +519,16 @@ const styles = StyleSheet.create({
     fontSize: 10,
     letterSpacing: 1,
   },
+  inputLabelRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+  },
+  requiredMark: {
+    color: "#C0392B",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 12,
+  },
   labelOptions: {
     flexDirection: "row",
     gap: 8,
@@ -515,6 +568,15 @@ const styles = StyleSheet.create({
     fontFamily: "Montserrat-Regular",
     fontSize: 12,
     backgroundColor: "#FFFFFF",
+  },
+  inputError: {
+    borderColor: "#C0392B",
+  },
+  fieldErrorText: {
+    color: "#C0392B",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+    marginTop: -2,
   },
   saveButton: {
     minHeight: 50,
