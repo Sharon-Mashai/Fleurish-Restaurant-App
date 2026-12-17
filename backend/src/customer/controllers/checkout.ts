@@ -1,3 +1,4 @@
+
 import { Request, Response, NextFunction } from "express";
 import { AuthenticatedRequest } from "../../shared/middleware/auth";
 import * as checkoutService from "../services/checkout";
@@ -144,12 +145,15 @@ export const paystackCallback = (req: Request, res: Response): void => {
   const reference = req.query.reference;
 
   if (typeof reference !== "string" || !reference.trim()) {
-    res.redirect(302, "fleurish://checkout/callback?status=failed");
+    res.redirect(
+      302,
+      "http://localhost:8082/checkout/callback?status=failed",
+    );
     return;
   }
 
   res.redirect(
     302,
-    `fleurish://checkout/callback?reference=${encodeURIComponent(reference)}`,
+    `http://localhost:8082/checkout/callback?reference=${encodeURIComponent(reference)}`,
   );
 };
