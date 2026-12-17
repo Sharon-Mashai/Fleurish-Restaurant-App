@@ -346,6 +346,32 @@ export default function AdminDashboardScreen() {
         </Pressable>
       </View>
 
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Order management</Text>
+        <Text style={styles.sectionSubtitle}>
+          Review customer orders and payment information.
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.managementButton,
+            pressed && styles.managementButtonPressed,
+          ]}
+          onPress={() => router.push("/admin/orders")}
+        >
+          <View>
+            <Text style={styles.managementButtonTitle}>
+              Order Management
+            </Text>
+            <Text style={styles.managementButtonSubtitle}>
+              View customer orders and details
+            </Text>
+          </View>
+          <Text style={styles.managementArrow}>{"→"}</Text>
+        </Pressable>
+      </View>
+
       <Text style={styles.footerText}>FLEURISH ADMINISTRATION</Text>
     </ScrollView>
   );
