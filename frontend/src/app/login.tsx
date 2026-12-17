@@ -49,7 +49,7 @@ export default function LoginScreen() {
       await saveAuthSession(session);
       dispatch(setCredentials(session));
 
-      router.replace("/home");
+      router.replace(session.user.role === "admin" ? "/admin" : "/home");
     } catch (error) {
       let message = "Unable to sign in. Please try again.";
 
