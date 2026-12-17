@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import {
@@ -15,6 +14,7 @@ import {
   getCustomerAddresses,
   updateCustomerAddress,
   setDefaultCustomerAddress,
+  deleteCustomerAddress,
   type AddressLabel,
   type CustomerAddress,
 } from "../services/address";
@@ -30,9 +30,7 @@ const initialForm = {
   postalCode: "",
 };
 
-type AddressFormErrors = Partial<
-  Record<keyof typeof initialForm, string>
->;
+type AddressFormErrors = Partial<Record<keyof typeof initialForm, string>>;
 
 export default function AddressSection() {
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
@@ -43,6 +41,13 @@ export default function AddressSection() {
   const [editingAddressId, setEditingAddressId] = useState<number | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [settingDefaultId, setSettingDefaultId] = useState<number | null>(null);
+  const [deletingAddressId, setDeletingAddressId] = useState<number | null>(
+    null,
+  );
+  const [confirmingDeleteId, setConfirmingDeleteId] = useState<number | null>(
+    null,
+  );
+  const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AddressFormErrors>({});
 
   const loadAddresses = async () => {
@@ -247,6 +252,38 @@ export default function AddressSection() {
     }
   };
 
+  const handleDeleteAddress = (address: CustomerAddress) => {
+    setDeleteErrorMessage("");
+    setConfirmingDeleteId(address.id);
+  };
+
+  const confirmDeleteAddress = async (address: CustomerAddress) => {
+    setDeletingAddressId(address.id);
+    setDeleteErrorMessage("");
+
+    try {
+      await deleteCustomerAddress(address.id);
+
+      const response = await getCustomerAddresses();
+      setAddresses(response.data);
+
+      if (editingAddressId === address.id) {
+        closeForm();
+      }
+
+      setConfirmingDeleteId(null);
+    } catch (error: unknown) {
+      const message =
+        isAxiosError(error) && typeof error.response?.data?.message === "string"
+          ? error.response.data.message
+          : "We couldn't delete your address. Please try again.";
+
+      setDeleteErrorMessage(message);
+    } finally {
+      setDeletingAddressId(null);
+    }
+  };
+
   const formatAddress = (address: CustomerAddress) =>
     [
       address.street_address,
@@ -273,10 +310,7 @@ export default function AddressSection() {
       </View>
 
       <TextInput
-        style={[
-          styles.input,
-          fieldErrors[field] ? styles.inputError : null,
-        ]}
+        style={[styles.input, fieldErrors[field] ? styles.inputError : null]}
         value={form[field]}
         onChangeText={(value) => updateField(field, value)}
         placeholder={placeholder}
@@ -353,7 +387,13 @@ export default function AddressSection() {
             ))}
           </View>
 
-          {renderInput("RECIPIENT NAME", "recipientName", "Full name", "default", true)}
+          {renderInput(
+            "RECIPIENT NAME",
+            "recipientName",
+            "Full name",
+            "default",
+            true,
+          )}
           {renderInput(
             "CONTACT NUMBER",
             "contactNumber",
@@ -438,7 +478,9 @@ export default function AddressSection() {
               {!address.is_default && (
                 <Pressable
                   style={styles.editButton}
-                  disabled={settingDefaultId !== null}
+                  disabled={
+                    settingDefaultId !== null || deletingAddressId !== null
+                  }
                   onPress={() => void handleSetDefault(address.id)}
                 >
                   {settingDefaultId === address.id ? (
@@ -446,6 +488,55 @@ export default function AddressSection() {
                   ) : (
                     <Text style={styles.editButtonText}>SET AS DEFAULT</Text>
                   )}
+                </Pressable>
+              )}
+
+              {confirmingDeleteId === address.id ? (
+                <View style={styles.deleteConfirmation}>
+                  <Text style={styles.deleteConfirmationText}>
+                    Are you sure you want to delete this address?
+                  </Text>
+
+                  {deleteErrorMessage ? (
+                    <Text style={styles.deleteErrorText}>
+                      {deleteErrorMessage}
+                    </Text>
+                  ) : null}
+
+                  <View style={styles.deleteConfirmationActions}>
+                    <Pressable
+                      style={styles.cancelDeleteButton}
+                      disabled={deletingAddressId !== null}
+                      onPress={() => {
+                        setConfirmingDeleteId(null);
+                        setDeleteErrorMessage("");
+                      }}
+                    >
+                      <Text style={styles.cancelDeleteText}>CANCEL</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.confirmDeleteButton}
+                      disabled={deletingAddressId !== null}
+                      onPress={() => void confirmDeleteAddress(address)}
+                    >
+                      {deletingAddressId === address.id ? (
+                        <ActivityIndicator size="small" color="#FFFFFF" />
+                      ) : (
+                        <Text style={styles.confirmDeleteText}>DELETE</Text>
+                      )}
+                    </Pressable>
+                  </View>
+                </View>
+              ) : (
+                <Pressable
+                  style={styles.deleteButton}
+                  disabled={
+                    deletingAddressId !== null || settingDefaultId !== null
+                  }
+                  onPress={() => handleDeleteAddress(address)}
+                >
+                  <Text style={styles.deleteButtonText}>DELETE ADDRESS</Text>
                 </Pressable>
               )}
             </View>
@@ -698,6 +789,64 @@ const styles = StyleSheet.create({
   },
   editButtonText: {
     color: "#171717",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  deleteButton: {
+    alignSelf: "flex-start",
+    marginTop: 8,
+    paddingVertical: 8,
+  },
+  deleteButtonText: {
+    color: "#C0392B",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  deleteConfirmation: {
+    marginTop: 12,
+    padding: 12,
+    backgroundColor: "#F8F5F0",
+    borderRadius: 8,
+    gap: 12,
+  },
+  deleteConfirmationText: {
+    color: "#171717",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+  },
+  deleteErrorText: {
+    color: "#C0392B",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+  },
+  deleteConfirmationActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  cancelDeleteButton: {
+    paddingVertical: 10,
+    paddingHorizontal: 14,
+  },
+  cancelDeleteText: {
+    color: "#666666",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  confirmDeleteButton: {
+    minWidth: 90,
+    minHeight: 36,
+    paddingHorizontal: 14,
+    backgroundColor: "#C0392B",
+    borderRadius: 6,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  confirmDeleteText: {
+    color: "#FFFFFF",
     fontFamily: "Montserrat-SemiBold",
     fontSize: 9,
     letterSpacing: 1,
