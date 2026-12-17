@@ -1,6 +1,7 @@
 
 import { randomUUID } from "crypto";
 import { pool } from "../../config/database";
+import { verifyPaystackTransaction } from "./paystack";
 
 const DELIVERY_FEE_CENTS = 1200;
 
@@ -11,6 +12,16 @@ interface CheckoutItem {
   quantity: number;
   selected_customizations: unknown[];
   is_available: boolean;
+}
+
+interface PaymentRecord {
+  id: number;
+  order_id: number;
+  user_id: number;
+  amount: string;
+  currency: string;
+  status: string;
+  payment_status: string;
 }
 
 const toCents = (amount: string | number): number => {
@@ -112,7 +123,6 @@ export const createPendingCheckout = async (
 
     const totalCents = subtotalCents + DELIVERY_FEE_CENTS;
     const reference = `fleurish-${randomUUID()}`;
-
     const address = addressResult.rows[0];
 
     const orderResult = await client.query(
@@ -205,6 +215,136 @@ export const createPendingCheckout = async (
       amount: toAmount(totalCents),
       amountInCents: totalCents,
       reference,
+    };
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
+  }
+};
+
+export const verifyCheckoutPayment = async (
+  userId: number,
+  reference: string,
+) => {
+  const paymentResult = await pool.query<PaymentRecord>(
+    `SELECT
+       p.id,
+       p.order_id,
+       o.user_id,
+       p.amount,
+       p.currency,
+       p.status,
+       o.payment_status
+     FROM payments p
+     INNER JOIN orders o ON o.id = p.order_id
+     WHERE p.provider = 'paystack'
+       AND p.provider_payment_id = $1
+       AND o.user_id = $2`,
+    [reference, userId],
+  );
+
+  if (paymentResult.rowCount === 0) {
+    throw new Error("PAYMENT_NOT_FOUND");
+  }
+
+  const payment = paymentResult.rows[0];
+
+  if (payment.status === "succeeded" && payment.payment_status === "paid") {
+    return {
+      orderId: payment.order_id,
+      paymentStatus: "paid",
+    };
+  }
+
+  const transaction = await verifyPaystackTransaction(reference);
+
+  if (
+    transaction.reference !== reference ||
+    transaction.amount !== toCents(payment.amount) ||
+    transaction.currency !== payment.currency
+  ) {
+    throw new Error("PAYSTACK_VERIFICATION_MISMATCH");
+  }
+
+  if (transaction.status !== "success") {
+    if (transaction.status === "failed") {
+      await pool.query(
+        `UPDATE payments
+         SET status = 'failed', updated_at = NOW()
+         WHERE id = $1
+           AND status IN ('pending', 'processing')`,
+        [payment.id],
+      );
+
+      await pool.query(
+        `UPDATE orders
+         SET payment_status = 'failed', updated_at = NOW()
+         WHERE id = $1
+           AND payment_status = 'pending'`,
+        [payment.order_id],
+      );
+    }
+
+    throw new Error("PAYMENT_NOT_SUCCESSFUL");
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const lockedPayment = await client.query<PaymentRecord>(
+      `SELECT
+         p.id,
+         p.order_id,
+         o.user_id,
+         p.amount,
+         p.currency,
+         p.status,
+         o.payment_status
+       FROM payments p
+       INNER JOIN orders o ON o.id = p.order_id
+       WHERE p.id = $1
+         AND o.user_id = $2
+       FOR UPDATE OF p, o`,
+      [payment.id, userId],
+    );
+
+    if (lockedPayment.rowCount === 0) {
+      throw new Error("PAYMENT_NOT_FOUND");
+    }
+
+    const currentPayment = lockedPayment.rows[0];
+
+    if (
+      currentPayment.status !== "succeeded" ||
+      currentPayment.payment_status !== "paid"
+    ) {
+      await client.query(
+        `UPDATE payments
+         SET status = 'succeeded',
+             paid_at = COALESCE($2::timestamptz, NOW()),
+             updated_at = NOW()
+         WHERE id = $1`,
+        [payment.id, transaction.paid_at],
+      );
+
+      await client.query(
+        `UPDATE orders
+         SET payment_status = 'paid',
+             updated_at = NOW()
+         WHERE id = $1`,
+        [payment.order_id],
+      );
+    }
+
+    await client.query("COMMIT");
+
+    return {
+      orderId: payment.order_id,
+      paymentStatus: "paid",
     };
   } catch (error) {
     await client.query("ROLLBACK");
