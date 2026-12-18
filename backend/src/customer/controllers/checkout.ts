@@ -142,18 +142,21 @@ export const verifyCheckout = async (
 };
 
 export const paystackCallback = (req: Request, res: Response): void => {
-  const reference = req.query.reference;
+  const frontendUrl = process.env.FRONTEND_URL;
 
-  if (typeof reference !== "string" || !reference.trim()) {
-    res.redirect(
-      302,
-      "http://localhost:8082/checkout/callback?status=failed",
-    );
+  if (!frontendUrl) {
+    res.status(500).send("Frontend URL is not configured.");
     return;
   }
 
-  res.redirect(
-    302,
-    `http://localhost:8082/checkout/callback?reference=${encodeURIComponent(reference)}`,
-  );
+  const callbackUrl = new URL("/checkout/callback", frontendUrl);
+  const reference = req.query.reference;
+
+  if (typeof reference !== "string" || !reference.trim()) {
+    callbackUrl.searchParams.set("status", "failed");
+  } else {
+    callbackUrl.searchParams.set("reference", reference);
+  }
+
+  res.redirect(302, callbackUrl.toString());
 };
