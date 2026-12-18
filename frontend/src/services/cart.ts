@@ -33,7 +33,6 @@ export interface AddToCartPayload {
 
 export const getCart = async (): Promise<CartResponse> => {
   const response = await api.get<CartResponse>("/customer/cart");
-
   return response.data;
 };
 
@@ -44,6 +43,30 @@ export const addToCart = async (
     "/customer/cart/items",
     payload,
   );
+  return response.data;
+};
 
+export const updateCartItem = async (
+  cartItemId: string | number,
+  quantity: number,
+): Promise<CartResponse> => {
+  const response = await api.patch<CartResponse>(
+    `/customer/cart/items/${cartItemId}`,
+    { quantity },
+  );
+  return response.data;
+};
+
+export const removeCartItem = async (
+  cartItemId: string | number,
+): Promise<CartResponse> => {
+  const response = await api.delete<CartResponse>(
+    `/customer/cart/items/${cartItemId}`,
+  );
+  return response.data;
+};
+
+export const clearCart = async (): Promise<CartResponse> => {
+  const response = await api.delete<CartResponse>("/customer/cart");
   return response.data;
 };
