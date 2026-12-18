@@ -1,3 +1,4 @@
+
 import { Router } from "express";
 import { z } from "zod";
 import { authenticate } from "../../shared/middleware/auth";
@@ -14,6 +15,18 @@ const addToCartSchema = z.object({
   }),
 });
 
+const updateCartItemSchema = z.object({
+  body: z.object({
+    quantity: z.number().int().min(1).max(99),
+  }),
+});
+
+const cartItemParamsSchema = z.object({
+  params: z.object({
+    cartItemId: z.string().regex(/^\d+$/),
+  }),
+});
+
 router.get("/", authenticate, authorizeCustomer, cartController.getCart);
 
 router.post(
@@ -22,6 +35,30 @@ router.post(
   authorizeCustomer,
   validate(addToCartSchema),
   cartController.addToCart,
+);
+
+router.patch(
+  "/items/:cartItemId",
+  authenticate,
+  authorizeCustomer,
+  validate(cartItemParamsSchema),
+  validate(updateCartItemSchema),
+  cartController.updateCartItem,
+);
+
+router.delete(
+  "/items/:cartItemId",
+  authenticate,
+  authorizeCustomer,
+  validate(cartItemParamsSchema),
+  cartController.removeCartItem,
+);
+
+router.delete(
+  "/",
+  authenticate,
+  authorizeCustomer,
+  cartController.clearCart,
 );
 
 export default router;

@@ -110,3 +110,60 @@ export const addToCart = async (
     client.release();
   }
 };
+
+export const updateCartItem = async (
+  userId: number,
+  cartItemId: number,
+  quantity: number,
+) => {
+  const result = await pool.query(
+    `UPDATE cart_items ci
+     SET quantity = $1,
+         updated_at = NOW()
+     FROM carts c
+     WHERE ci.cart_id = c.id
+       AND c.user_id = $2
+       AND ci.id = $3
+     RETURNING ci.id`,
+    [quantity, userId, cartItemId],
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error("CART_ITEM_NOT_FOUND");
+  }
+
+  return getCart(userId);
+};
+
+export const removeCartItem = async (
+  userId: number,
+  cartItemId: number,
+) => {
+  const result = await pool.query(
+    `DELETE FROM cart_items ci
+     USING carts c
+     WHERE ci.cart_id = c.id
+       AND c.user_id = $1
+       AND ci.id = $2
+     RETURNING ci.id`,
+    [userId, cartItemId],
+  );
+
+  if (result.rowCount === 0) {
+    throw new Error("CART_ITEM_NOT_FOUND");
+  }
+
+  return getCart(userId);
+};
+
+export const clearCart = async (userId: number) => {
+  await pool.query(
+    `DELETE FROM cart_items ci
+     USING carts c
+     WHERE ci.cart_id = c.id
+       AND c.user_id = $1`,
+    [userId],
+  );
+
+  return getCart(userId);
+};
