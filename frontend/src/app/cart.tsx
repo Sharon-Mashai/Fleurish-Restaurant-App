@@ -2,6 +2,7 @@
 import { useCallback, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Image,
   Pressable,
   ScrollView,
@@ -13,19 +14,32 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import { setCart } from "../redux/slices/cartSlice";
-import { getCart } from "../services/cart";
+import {
+  clearCart,
+  getCart,
+  removeCartItem,
+  updateCartItem,
+} from "../services/cart";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
-  return Number.isFinite(amount) ? `R ${amount.toFixed(2)}` : "Price unavailable";
+  return Number.isFinite(amount)
+    ? `R ${amount.toFixed(2)}`
+    : "Price unavailable";
 };
 
 export default function CartScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const cart = useAppSelector((state) => state.cart.cart);
+
   const isActiveRef = useRef(false);
+
   const [isLoading, setIsLoading] = useState(true);
+  const [isUpdating, setIsUpdating] = useState(false);
+  const [processingItemId, setProcessingItemId] = useState<string | number | null>(
+    null,
+  );
   const [error, setError] = useState<string | null>(null);
 
   const loadCart = useCallback(async () => {
@@ -40,7 +54,9 @@ export default function CartScreen() {
       }
     } catch {
       if (isActiveRef.current) {
-        setError("We couldn't load your cart. Please check your connection and try again.");
+        setError(
+          "We couldn't load your cart. Please check your connection and try again.",
+        );
       }
     } finally {
       if (isActiveRef.current) {
@@ -59,6 +75,132 @@ export default function CartScreen() {
       };
     }, [loadCart]),
   );
+
+  const handleUpdateQuantity = async (
+    itemId: string | number,
+    quantity: number,
+  ) => {
+    if (isUpdating) return;
+
+    try {
+      setIsUpdating(true);
+      setProcessingItemId(itemId);
+
+      const response = await updateCartItem(itemId, quantity);
+
+      if (isActiveRef.current) {
+        dispatch(setCart(response.data));
+      }
+    } catch {
+      Alert.alert(
+        "Unable to update item",
+        "We couldn't update the quantity. Please try again.",
+      );
+    } finally {
+      setIsUpdating(false);
+      setProcessingItemId(null);
+    }
+  };
+
+  const handleRemoveItem = (itemId: string | number, itemName: string) => {
+    const remove = async () => {
+      if (isUpdating) return;
+
+      try {
+        setIsUpdating(true);
+        setProcessingItemId(itemId);
+
+        const response = await removeCartItem(itemId);
+
+        if (isActiveRef.current) {
+          dispatch(setCart(response.data));
+        }
+      } catch {
+        if (typeof window !== "undefined") {
+          window.alert("We couldn't remove this item. Please try again.");
+        } else {
+          Alert.alert(
+            "Unable to remove item",
+            "We couldn't remove this item. Please try again.",
+          );
+        }
+      } finally {
+        setIsUpdating(false);
+        setProcessingItemId(null);
+      }
+    };
+
+    const message = `Are you sure you want to remove ${itemName} from your cart?`;
+
+    if (typeof window !== "undefined") {
+      if (window.confirm(message)) {
+        void remove();
+      }
+      return;
+    }
+
+    Alert.alert(
+      "Remove item",
+      message,
+      [
+        { text: "CANCEL", style: "cancel" },
+        {
+          text: "REMOVE",
+          style: "destructive",
+          onPress: () => void remove(),
+        },
+      ],
+    );
+  };
+
+  const handleClearCart = () => {
+    const clear = async () => {
+      if (isUpdating) return;
+
+      try {
+        setIsUpdating(true);
+
+        const response = await clearCart();
+
+        if (isActiveRef.current) {
+          dispatch(setCart(response.data));
+        }
+      } catch {
+        if (typeof window !== "undefined") {
+          window.alert("We couldn't clear your cart. Please try again.");
+        } else {
+          Alert.alert(
+            "Unable to clear cart",
+            "We couldn't clear your cart. Please try again.",
+          );
+        }
+      } finally {
+        setIsUpdating(false);
+      }
+    };
+
+    const message = "Are you sure you want to remove all items from your cart?";
+
+    if (typeof window !== "undefined") {
+      if (window.confirm(message)) {
+        void clear();
+      }
+      return;
+    }
+
+    Alert.alert(
+      "Clear shopping cart",
+      message,
+      [
+        { text: "CANCEL", style: "cancel" },
+        {
+          text: "CLEAR CART",
+          style: "destructive",
+          onPress: () => void clear(),
+        },
+      ],
+    );
+  };
 
   const items = cart?.items ?? [];
   const isEmpty = items.length === 0;
@@ -79,6 +221,7 @@ export default function CartScreen() {
               <Text style={styles.backArrow}>{"‹"}</Text>
               <Text style={styles.backText}>CONTINUE BROWSING</Text>
             </Pressable>
+
             <Text style={styles.brandName}>FLEURISH</Text>
           </View>
 
@@ -99,6 +242,7 @@ export default function CartScreen() {
             <View style={styles.stateContainer}>
               <Text style={styles.stateTitle}>Something went wrong</Text>
               <Text style={styles.stateMessage}>{error}</Text>
+
               <Pressable
                 onPress={() => void loadCart()}
                 style={styles.primaryButton}
@@ -111,10 +255,13 @@ export default function CartScreen() {
               <View style={styles.emptyIcon}>
                 <Text style={styles.emptyInitial}>F</Text>
               </View>
+
               <Text style={styles.emptyTitle}>Your cart is waiting.</Text>
+
               <Text style={styles.emptyMessage}>
                 Discover something delicious and add your favourites here.
               </Text>
+
               <Pressable
                 onPress={() => router.push("/home")}
                 style={styles.primaryButton}
@@ -124,51 +271,146 @@ export default function CartScreen() {
             </View>
           ) : (
             <>
+              <View style={styles.cartActions}>
+                <Text style={styles.cartActionsLabel}>
+                  {items.length} {items.length === 1 ? "PRODUCT" : "PRODUCTS"}
+                </Text>
+
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Clear shopping cart"
+                  disabled={isUpdating}
+                  onPress={handleClearCart}
+                  style={({ pressed }) => [
+                    styles.clearCartButton,
+                    pressed && styles.buttonPressed,
+                    isUpdating && styles.disabledButton,
+                  ]}
+                >
+                  <Text style={styles.clearCartText}>CLEAR CART</Text>
+                </Pressable>
+              </View>
+
               <View style={styles.itemList}>
-                {items.map((item) => (
-                  <View key={item.id} style={styles.itemCard}>
-                    {item.imageUrl ? (
-                      <Image
-                        source={{ uri: item.imageUrl }}
-                        style={styles.itemImage}
-                        resizeMode="cover"
-                      />
-                    ) : (
-                      <View style={styles.itemPlaceholder}>
-                        <Text style={styles.placeholderInitial}>
-                          {item.name.charAt(0).toUpperCase()}
+                {items.map((item) => {
+                  const isItemProcessing =
+                    isUpdating && processingItemId === item.id;
+
+                  return (
+                    <View key={item.id} style={styles.itemCard}>
+                      {item.imageUrl ? (
+                        <Image
+                          source={{ uri: item.imageUrl }}
+                          style={styles.itemImage}
+                          resizeMode="cover"
+                        />
+                      ) : (
+                        <View style={styles.itemPlaceholder}>
+                          <Text style={styles.placeholderInitial}>
+                            {item.name.charAt(0).toUpperCase()}
+                          </Text>
+                        </View>
+                      )}
+
+                      <View style={styles.itemDetails}>
+                        <Text style={styles.itemName}>{item.name}</Text>
+
+                        {item.description ? (
+                          <Text
+                            style={styles.itemDescription}
+                            numberOfLines={2}
+                          >
+                            {item.description}
+                          </Text>
+                        ) : null}
+
+                        <Text style={styles.itemPrice}>
+                          {formatPrice(item.price)}
+                        </Text>
+
+                        <View style={styles.itemControls}>
+                          <View style={styles.quantityControl}>
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`Decrease ${item.name} quantity`}
+                              disabled={isUpdating || item.quantity <= 1}
+                              onPress={() =>
+                                void handleUpdateQuantity(
+                                  item.id,
+                                  item.quantity - 1,
+                                )
+                              }
+                              style={({ pressed }) => [
+                                styles.quantityButton,
+                                pressed && styles.buttonPressed,
+                                (isUpdating || item.quantity <= 1) &&
+                                  styles.disabledButton,
+                              ]}
+                            >
+                              <Text style={styles.quantityButtonText}>−</Text>
+                            </Pressable>
+
+                            <View style={styles.quantityValueContainer}>
+                              {isItemProcessing ? (
+                                <ActivityIndicator
+                                  size="small"
+                                  color="#343A31"
+                                />
+                              ) : (
+                                <Text style={styles.quantityValue}>
+                                  {item.quantity}
+                                </Text>
+                              )}
+                            </View>
+
+                            <Pressable
+                              accessibilityRole="button"
+                              accessibilityLabel={`Increase ${item.name} quantity`}
+                              disabled={isUpdating || item.quantity >= 99}
+                              onPress={() =>
+                                void handleUpdateQuantity(
+                                  item.id,
+                                  item.quantity + 1,
+                                )
+                              }
+                              style={({ pressed }) => [
+                                styles.quantityButton,
+                                pressed && styles.buttonPressed,
+                                (isUpdating || item.quantity >= 99) &&
+                                  styles.disabledButton,
+                              ]}
+                            >
+                              <Text style={styles.quantityButtonText}>+</Text>
+                            </Pressable>
+                          </View>
+
+                          <Pressable
+                            accessibilityRole="button"
+                            accessibilityLabel={`Remove ${item.name}`}
+                            disabled={isUpdating}
+                            onPress={() =>
+                              handleRemoveItem(item.id, item.name)
+                            }
+                            style={({ pressed }) => [
+                              styles.removeButton,
+                              pressed && styles.buttonPressed,
+                              isUpdating && styles.disabledButton,
+                            ]}
+                          >
+                            <Text style={styles.removeButtonText}>REMOVE</Text>
+                          </Pressable>
+                        </View>
+                      </View>
+
+                      <View style={styles.itemTotalContainer}>
+                        <Text style={styles.itemTotalLabel}>TOTAL</Text>
+                        <Text style={styles.itemTotal}>
+                          {formatPrice(item.lineTotal)}
                         </Text>
                       </View>
-                    )}
-
-                    <View style={styles.itemDetails}>
-                      <Text style={styles.itemName}>{item.name}</Text>
-
-                      {item.description ? (
-                        <Text
-                          style={styles.itemDescription}
-                          numberOfLines={2}
-                        >
-                          {item.description}
-                        </Text>
-                      ) : null}
-
-                      <Text style={styles.itemQuantity}>
-                        QUANTITY: {item.quantity}
-                      </Text>
-                      <Text style={styles.itemPrice}>
-                        {formatPrice(item.price)}
-                      </Text>
                     </View>
-
-                    <View style={styles.itemTotalContainer}>
-                      <Text style={styles.itemTotalLabel}>TOTAL</Text>
-                      <Text style={styles.itemTotal}>
-                        {formatPrice(item.lineTotal)}
-                      </Text>
-                    </View>
-                  </View>
-                ))}
+                  );
+                })}
               </View>
 
               <View style={styles.summaryCard}>
@@ -197,8 +439,13 @@ export default function CartScreen() {
 
               <Pressable
                 accessibilityRole="button"
+                disabled={isUpdating}
                 onPress={() => router.push("/checkout")}
-                style={styles.primaryButton}
+                style={({ pressed }) => [
+                  styles.primaryButton,
+                  pressed && styles.buttonPressed,
+                  isUpdating && styles.disabledButton,
+                ]}
               >
                 <Text style={styles.primaryButtonText}>
                   PROCEED TO CHECKOUT
@@ -289,6 +536,28 @@ const styles = StyleSheet.create({
     color: "#929292",
     marginTop: 8,
   },
+  cartActions: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  cartActionsLabel: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 8,
+    letterSpacing: 1.2,
+    color: "#929292",
+  },
+  clearCartButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  clearCartText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 8,
+    letterSpacing: 1,
+    color: "#9B4A42",
+  },
   itemList: {
     gap: 14,
   },
@@ -298,7 +567,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     borderRadius: 5,
     padding: 12,
-    minHeight: 120,
+    minHeight: 140,
   },
   itemImage: {
     width: 88,
@@ -335,18 +604,59 @@ const styles = StyleSheet.create({
     color: "#929292",
     marginTop: 5,
   },
-  itemQuantity: {
-    fontFamily: "Montserrat-Medium",
-    fontSize: 8,
-    letterSpacing: 0.8,
-    color: "#929292",
-    marginTop: 9,
-  },
   itemPrice: {
     fontFamily: "Montserrat-SemiBold",
     fontSize: 10,
     color: "#343A31",
-    marginTop: 5,
+    marginTop: 7,
+  },
+  itemControls: {
+    flexDirection: "row",
+    alignItems: "center",
+    flexWrap: "wrap",
+    gap: 10,
+    marginTop: 12,
+  },
+  quantityControl: {
+    flexDirection: "row",
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "#E5E0D8",
+    borderRadius: 3,
+    overflow: "hidden",
+  },
+  quantityButton: {
+    width: 27,
+    height: 27,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "#FAF9F6",
+  },
+  quantityButtonText: {
+    fontFamily: "Montserrat-Medium",
+    fontSize: 16,
+    color: "#343A31",
+  },
+  quantityValueContainer: {
+    width: 30,
+    height: 27,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  quantityValue: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 10,
+    color: "#171717",
+  },
+  removeButton: {
+    paddingVertical: 7,
+    paddingHorizontal: 4,
+  },
+  removeButtonText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 7,
+    letterSpacing: 0.8,
+    color: "#9B4A42",
   },
   itemTotalContainer: {
     alignItems: "flex-end",
@@ -512,5 +822,8 @@ const styles = StyleSheet.create({
   },
   buttonPressed: {
     opacity: 0.65,
+  },
+  disabledButton: {
+    opacity: 0.4,
   },
 });
