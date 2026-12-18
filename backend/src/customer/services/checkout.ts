@@ -363,6 +363,10 @@ export const verifyCheckoutPayment = async (
       await client.query(
         `UPDATE orders
          SET payment_status = 'paid',
+             status = CASE
+               WHEN status = 'pending' THEN 'confirmed'
+               ELSE status
+             END,
              updated_at = NOW()
          WHERE id = $1`,
         [payment.order_id],
