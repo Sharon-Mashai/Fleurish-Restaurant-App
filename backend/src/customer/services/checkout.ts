@@ -1,5 +1,6 @@
 import { randomUUID } from "crypto";
 import { pool } from "../../config/database";
+import { sendOrderConfirmationEmail } from "../../shared/services/orderConfirmationEmail";
 import { verifyPaystackTransaction } from "./paystack";
 
 const DELIVERY_FEE_CENTS = 1200;
@@ -30,6 +31,17 @@ const toCents = (amount: string | number): number => {
 };
 
 const toAmount = (cents: number): string => (cents / 100).toFixed(2);
+
+const sendConfirmationEmailSafely = async (orderId: number): Promise<void> => {
+  try {
+    await sendOrderConfirmationEmail(orderId);
+  } catch (error) {
+    console.error(
+      `Could not send confirmation email for order #${orderId}:`,
+      error,
+    );
+  }
+};
 
 export const createPendingCheckout = async (
   userId: number,
@@ -253,25 +265,27 @@ export const verifyCheckoutPayment = async (
 
   const payment = paymentResult.rows[0];
 
- if (payment.status === "succeeded" && payment.payment_status === "paid") {
-  await pool.query(
-    `UPDATE orders
-SET payment_status = 'paid',
-    status = CASE
-      WHEN status = 'pending' THEN 'confirmed'
-      ELSE status
-    END,
-    updated_at = NOW()
-WHERE id = $1
-       AND status = 'pending'`,
-    [payment.order_id],
-  );
+  if (payment.status === "succeeded" && payment.payment_status === "paid") {
+    await pool.query(
+      `UPDATE orders
+       SET payment_status = 'paid',
+           status = CASE
+             WHEN status = 'pending' THEN 'confirmed'
+             ELSE status
+           END,
+           updated_at = NOW()
+       WHERE id = $1
+         AND status = 'pending'`,
+      [payment.order_id],
+    );
 
-  return {
-    orderId: payment.order_id,
-    paymentStatus: "paid",
-  };
-}
+    await sendConfirmationEmailSafely(payment.order_id);
+
+    return {
+      orderId: payment.order_id,
+      paymentStatus: "paid",
+    };
+  }
 
   const transaction = await verifyPaystackTransaction(reference);
 
@@ -366,6 +380,8 @@ WHERE id = $1
     );
 
     await client.query("COMMIT");
+
+    await sendConfirmationEmailSafely(payment.order_id);
 
     return {
       orderId: payment.order_id,
