@@ -16,6 +16,7 @@ import menuRoutes from "./customer/routes/menu";
 import cartRoutes from "./customer/routes/cart";
 import checkoutRoutes from "./customer/routes/checkout";
 import customerOrderRoutes from "./customer/routes/order";
+import imageRoutes from "./shared/routes/image";
 
 const app = express();
 
@@ -61,6 +62,7 @@ app.use("/api/admin/restaurant", adminRestaurantRoutes);
 app.use("/api/admin/orders", adminOrderRoutes);
 app.use("/api/admin/analytics", adminAnalyticsRoutes);
 
+app.use("/api", imageRoutes);
 app.use(errorHandler);
 
 export default app;
