@@ -4,6 +4,7 @@ export interface CategoryInput {
   name: string;
   description?: string | null;
   imageUrl?: string | null;
+  imageId?: number | null;
   displayOrder?: number;
   isActive?: boolean;
 }
@@ -14,7 +15,11 @@ export const getCategories = async () => {
        id,
        name,
        description,
-       image_url AS "imageUrl",
+       CASE
+         WHEN image_id IS NOT NULL THEN '/api/images/' || image_id::text
+         ELSE image_url
+       END AS "imageUrl",
+       image_id AS "imageId",
        display_order AS "displayOrder",
        is_active AS "isActive",
        created_at AS "createdAt",
@@ -32,7 +37,11 @@ export const getCategoryById = async (id: number) => {
        id,
        name,
        description,
-       image_url AS "imageUrl",
+       CASE
+         WHEN image_id IS NOT NULL THEN '/api/images/' || image_id::text
+         ELSE image_url
+       END AS "imageUrl",
+       image_id AS "imageId",
        display_order AS "displayOrder",
        is_active AS "isActive",
        created_at AS "createdAt",
@@ -51,15 +60,20 @@ export const createCategory = async (input: CategoryInput) => {
        name,
        description,
        image_url,
+       image_id,
        display_order,
        is_active
      )
-     VALUES ($1, $2, $3, $4, $5)
+     VALUES ($1, $2, $3, $4, $5, $6)
      RETURNING
        id,
        name,
        description,
-       image_url AS "imageUrl",
+       CASE
+         WHEN image_id IS NOT NULL THEN '/api/images/' || image_id::text
+         ELSE image_url
+       END AS "imageUrl",
+       image_id AS "imageId",
        display_order AS "displayOrder",
        is_active AS "isActive",
        created_at AS "createdAt",
@@ -68,6 +82,7 @@ export const createCategory = async (input: CategoryInput) => {
       input.name,
       input.description ?? null,
       input.imageUrl ?? null,
+      input.imageId ?? null,
       input.displayOrder ?? 0,
       input.isActive ?? true,
     ],
@@ -84,6 +99,7 @@ export const updateCategory = async (
     name: "name",
     description: "description",
     imageUrl: "image_url",
+    imageId: "image_id",
     displayOrder: "display_order",
     isActive: "is_active",
   };
@@ -108,7 +124,11 @@ export const updateCategory = async (
        id,
        name,
        description,
-       image_url AS "imageUrl",
+       CASE
+         WHEN image_id IS NOT NULL THEN '/api/images/' || image_id::text
+         ELSE image_url
+       END AS "imageUrl",
+       image_id AS "imageId",
        display_order AS "displayOrder",
        is_active AS "isActive",
        created_at AS "createdAt",
@@ -125,7 +145,7 @@ export const deleteCategory = async (id: number) => {
       `DELETE FROM categories
        WHERE id = $1
        RETURNING id`,
-      [id]
+      [id],
     );
 
     return result.rowCount !== null && result.rowCount > 0;
@@ -137,7 +157,7 @@ export const deleteCategory = async (id: number) => {
     ) {
       throw Object.assign(
         new Error("Cannot delete a category that contains menu items."),
-        { statusCode: 409 }
+        { statusCode: 409 },
       );
     }
 

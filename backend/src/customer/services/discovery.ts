@@ -25,7 +25,11 @@ export const getCustomerDiscovery = async () => {
        id,
        name,
        description,
-       image_url AS "imageUrl",
+       CASE
+         WHEN image_id IS NOT NULL THEN '/api/images/' || image_id::text
+         ELSE image_url
+       END AS "imageUrl",
+       image_id AS "imageId",
        display_order AS "displayOrder"
      FROM categories
      WHERE is_active = TRUE

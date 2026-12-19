@@ -4,6 +4,7 @@ const categoryFields = {
   name: z.string().trim().min(1, "Category name is required.").max(100),
   description: z.string().trim().nullable().optional(),
   imageUrl: z.string().trim().url("Enter a valid image URL.").nullable().optional(),
+  imageId: z.number().int().positive().nullable().optional(),
   displayOrder: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
 };
@@ -17,6 +18,7 @@ export const updateCategorySchema = z.object({
     name: categoryFields.name.optional(),
     description: categoryFields.description,
     imageUrl: categoryFields.imageUrl,
+    imageId: categoryFields.imageId,
     displayOrder: categoryFields.displayOrder,
     isActive: categoryFields.isActive,
   }).refine(
