@@ -1,6 +1,16 @@
 
 import { useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
+import {
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isAxiosError } from "axios";
@@ -88,7 +98,12 @@ export default function LoginScreen() {
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <View style={styles.content}>
-          <View style={styles.container}>
+          <ScrollView
+            style={styles.container}
+            contentContainerStyle={styles.containerContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          >
             <View style={styles.header}>
               <Pressable
                 accessibilityRole="button"
@@ -108,13 +123,17 @@ export default function LoginScreen() {
                   <Text style={styles.backText}>BACK</Text>
                 </View>
               </Pressable>
+            </View>
 
-              <View style={styles.brandContainer}>
-                <Text style={styles.brandName}>FLEURISH</Text>
-                <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
-              </View>
-
-              <View style={styles.headerSpacer} />
+            <View style={styles.brandContainer}>
+              <Image
+                source={require("../../assets/Fleurish Luxury Restaurant Logo.png")}
+                style={styles.brandLogo}
+                resizeMode="cover"
+                accessibilityLabel="Fleurish restaurant logo"
+              />
+              <Text style={styles.brandName}>FLEURISH</Text>
+              <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
             </View>
 
             <View style={styles.main}>
@@ -233,13 +252,13 @@ export default function LoginScreen() {
                     <Text style={styles.registerLinkText}>CREATE ACCOUNT</Text>
                   </Pressable>
                 </View>
+
+                <Text style={styles.footer}>
+                  A dining experience, made for you.
+                </Text>
               </View>
             </View>
-
-            <Text style={styles.footer}>
-              A dining experience, made for you.
-            </Text>
-          </View>
+          </ScrollView>
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -261,18 +280,22 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: "100%",
+  },
+  containerContent: {
+    flexGrow: 1,
+    width: "100%",
     maxWidth: 620,
     alignSelf: "center",
     paddingHorizontal: 28,
     paddingTop: 10,
     paddingBottom: 12,
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
   },
   header: {
     minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "flex-start",
   },
   backButton: {
     paddingVertical: 10,
@@ -290,6 +313,14 @@ const styles = StyleSheet.create({
   },
   brandContainer: {
     alignItems: "center",
+    marginTop: 18,
+    marginBottom: 24,
+  },
+  brandLogo: {
+    width: 58,
+    height: 58,
+    borderRadius: 29,
+    marginBottom: -18,
   },
   brandName: {
     fontFamily: "PlayfairDisplay-SemiBold",
@@ -303,9 +334,6 @@ const styles = StyleSheet.create({
     letterSpacing: 2,
     color: "#929292",
     marginTop: 3,
-  },
-  headerSpacer: {
-    width: 65,
   },
   main: {
     width: "100%",
@@ -451,6 +479,7 @@ const styles = StyleSheet.create({
     fontSize: 9,
     color: "#929292",
     textAlign: "center",
+    marginTop: 8,
   },
 });
 
