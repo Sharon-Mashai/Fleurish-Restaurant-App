@@ -1,25 +1,12 @@
 
 import { useCallback, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text,View,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import { setCart } from "../redux/slices/cartSlice";
-import {
-  clearCart,
-  getCart,
-  removeCartItem,
-  updateCartItem,
-} from "../services/cart";
+import { clearCart, getCart, removeCartItem, updateCartItem,} from "../services/cart";
+import { resolveImageUrl } from "../services/imageUrl";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -300,7 +287,7 @@ export default function CartScreen() {
                     <View key={item.id} style={styles.itemCard}>
                       {item.imageUrl ? (
                         <Image
-                          source={{ uri: item.imageUrl }}
+                          source={{ uri: resolveImageUrl(item.imageUrl) ?? item.imageUrl }}
                           style={styles.itemImage}
                           resizeMode="cover"
                         />
