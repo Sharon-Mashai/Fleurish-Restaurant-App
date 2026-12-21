@@ -5,7 +5,11 @@ import { AxiosError } from "axios";
 import { useAppSelector } from "../../hooks/redux";
 import { DashboardAnalytics, getDashboardAnalytics,} from "../../services/admin";
 import { HugeiconsIcon } from "@hugeicons/react-native";
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowRight01Icon,
+  User02Icon,
+} from "@hugeicons/core-free-icons";
+import LogoutButton from "../../components/LogoutButton";
 
 const formatCurrency = (value: number | string) =>
   `R${Number(value).toLocaleString("en-ZA", {
@@ -141,6 +145,25 @@ export default function AdminDashboardScreen() {
           <Text style={styles.subtitle}>Your restaurant overview</Text>
         </View>
 
+        <View style={styles.headerActions}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Open admin profile"
+            style={styles.iconButton}
+            onPress={() => router.push("/admin/profile")}
+          >
+            <HugeiconsIcon
+              icon={User02Icon}
+              size={20}
+              color="#343A31"
+              strokeWidth={2}
+            />
+          </Pressable>
+          <LogoutButton iconOnly />
+        </View>
+      </View>
+
+      <View style={styles.refreshRow}>
         <Pressable
           style={styles.refreshButton}
           onPress={loadAnalytics}
@@ -461,7 +484,26 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     alignItems: "center",
+    marginBottom: 14,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  refreshRow: {
+    alignItems: "flex-end",
     marginBottom: 28,
+  },
+  iconButton: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
+    borderWidth: 1,
+    borderColor: "#DCD8D0",
+    backgroundColor: "#FFFFFF",
+    alignItems: "center",
+    justifyContent: "center",
   },
   eyebrow: {
     color: "#929292",
