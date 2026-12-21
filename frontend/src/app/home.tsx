@@ -7,6 +7,7 @@ import { getCustomerDiscovery, type CustomerDiscovery,} from "../services/discov
 import { resolveImageUrl } from "../services/imageUrl";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ShoppingCart02Icon, User02Icon } from "@hugeicons/core-free-icons";
+import LogoutButton from "../components/LogoutButton";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -184,6 +185,8 @@ export default function HomeScreen() {
                   strokeWidth={2}
                 />
               </Pressable>
+
+              <LogoutButton iconOnly />
             </View>
           </View>
 

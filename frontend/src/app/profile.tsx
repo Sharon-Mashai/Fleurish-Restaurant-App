@@ -21,18 +21,12 @@ import {
   updateCustomerProfile,
   type CustomerProfile,
 } from "../services/profile";
-import { logoutUser } from "../services/auth";
-import { clearAuthSession } from "../services/authStorage";
-import { clearCredentials } from "../redux/slices/authSlice";
-import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import AddressSection from "../components/AddressSection";
-import ConfirmationModal from "../components/ConfirmationModal";
 import { useNotification } from "../notifications/NotificationProvider";
+import LogoutButton from "../components/LogoutButton";
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const dispatch = useAppDispatch();
-  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
   const { notifySuccess, notifyError } = useNotification();
 
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
@@ -43,8 +37,6 @@ export default function ProfileScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
 
   const loadProfile = async () => {
     try {
@@ -149,44 +141,6 @@ export default function ProfileScreen() {
     } finally {
       setIsSaving(false);
     }
-  };
-
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
-
-    let logoutFailed = false;
-
-    try {
-      if (refreshToken) {
-        await logoutUser(refreshToken);
-      }
-    } catch {
-      logoutFailed = true;
-    }
-
-    try {
-      await clearAuthSession();
-    } catch {
-      setIsLoggingOut(false);
-      notifyError(
-        "We couldn't clear the saved session on this device. Please try again.",
-      );
-      return;
-    }
-
-    dispatch(clearCredentials());
-    setShowLogoutConfirmation(false);
-    router.replace("/login");
-
-    if (logoutFailed) {
-      notifyError(
-        "Signed out on this device, but we couldn't revoke your server session. Please reconnect and sign in again.",
-      );
-    } else {
-      notifySuccess("You have signed out successfully.");
-    }
-
-    setIsLoggingOut(false);
   };
 
   const handleBack = () => {
@@ -390,26 +344,8 @@ export default function ProfileScreen() {
 
         <AddressSection />
 
-        <Pressable
-          accessibilityRole="button"
-          disabled={isLoggingOut}
-          style={[styles.logoutButton, isLoggingOut && styles.disabledButton]}
-          onPress={() => setShowLogoutConfirmation(true)}
-        >
-          <Text style={styles.logoutButtonText}>LOG OUT</Text>
-        </Pressable>
+        <LogoutButton />
       </ScrollView>
-
-      <ConfirmationModal
-        visible={showLogoutConfirmation}
-        title="Log out?"
-        message="Are you sure you want to log out of your FLEURISH account?"
-        confirmLabel="LOG OUT"
-        destructive
-        isLoading={isLoggingOut}
-        onCancel={() => setShowLogoutConfirmation(false)}
-        onConfirm={() => void handleLogout()}
-      />
     </SafeAreaView>
   );
 }
@@ -647,20 +583,5 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textAlign: "center",
     marginTop: 42,
-  },
-  logoutButton: {
-    minHeight: 50,
-    marginTop: 28,
-    borderWidth: 1,
-    borderColor: "#E8D6D2",
-    borderRadius: 8,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  logoutButtonText: {
-    color: "#9C4038",
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 10,
-    letterSpacing: 1,
   },
 });
