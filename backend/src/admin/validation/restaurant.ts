@@ -11,6 +11,21 @@ const moneyField = z
 const nullableText = (maxLength: number) =>
   z.string().trim().max(maxLength).nullable().optional();
 
+const imageIdField = z.number().int().positive().nullable().optional();
+
+const imageUrlField = z
+  .string()
+  .trim()
+  .refine(
+    (value) =>
+      z.string().url().safeParse(value).success ||
+      /^\/api\/images\/\d+$/.test(value),
+    "Enter a valid image URL.",
+  )
+  .nullable()
+  .optional();
+
+
 const restaurantFields = {
   name: z.string().trim().min(1, "Restaurant name is required.").max(150),
   description: z.string().trim().nullable().optional(),
@@ -30,13 +45,10 @@ const restaurantFields = {
   country: z.string().trim().min(1).max(100).optional(),
   latitude: z.number().finite().min(-90).max(90).nullable().optional(),
   longitude: z.number().finite().min(-180).max(180).nullable().optional(),
-  logoUrl: z.string().trim().url("Enter a valid logo URL.").nullable().optional(),
-  coverImageUrl: z
-    .string()
-    .trim()
-    .url("Enter a valid cover image URL.")
-    .nullable()
-    .optional(),
+ logoUrl: imageUrlField,
+coverImageUrl: imageUrlField,
+  logoImageId: imageIdField,
+  coverImageId: imageIdField,
   openingHours: z.record(z.string(), z.unknown()).optional(),
   deliveryFee: moneyField.optional(),
   minimumOrderAmount: moneyField.optional(),
@@ -64,6 +76,8 @@ export const updateRestaurantDetailsSchema = z.object({
       longitude: restaurantFields.longitude,
       logoUrl: restaurantFields.logoUrl,
       coverImageUrl: restaurantFields.coverImageUrl,
+      logoImageId: restaurantFields.logoImageId,
+      coverImageId: restaurantFields.coverImageId,
       openingHours: restaurantFields.openingHours,
       deliveryFee: restaurantFields.deliveryFee,
       minimumOrderAmount: restaurantFields.minimumOrderAmount,
