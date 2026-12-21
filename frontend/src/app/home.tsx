@@ -605,7 +605,7 @@ restaurantPlaceholder: {
   },
 restaurantDetails: {
   paddingVertical: 22,
-  paddingHorizontal: 0,
+  paddingHorizontal: 10,
 },
 restaurantIdentity: {
   flexDirection: "row",

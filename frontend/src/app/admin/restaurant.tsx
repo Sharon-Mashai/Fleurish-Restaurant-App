@@ -23,6 +23,7 @@ import {
 import { uploadImage } from "../../services/images";
 import { resolveImageUrl } from "../../services/imageUrl";
 import { useNotification } from "../../notifications/NotificationProvider";
+import PopupFormModal from "../../components/PopupFormModal";
 
 type FormState = {
   name: string;
@@ -78,6 +79,7 @@ export default function RestaurantManagementScreen() {
 
   const [form, setForm] = useState<FormState>(initialForm);
   const [restaurantExists, setRestaurantExists] = useState(false);
+  const [isFormOpen, setIsFormOpen] = useState(false);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -392,6 +394,7 @@ export default function RestaurantManagementScreen() {
           ? "Restaurant details updated successfully."
           : "Restaurant profile created successfully.",
       );
+      setIsFormOpen(false);
     } catch (err) {
       setError(
         getErrorMessage(
@@ -473,29 +476,29 @@ export default function RestaurantManagementScreen() {
 
       <View style={styles.statusCard}>
         <View style={styles.statusHeader}>
-          <Text style={styles.statusTitle}>Restaurant status</Text>
-          <Text
-            style={[
-              styles.statusBadge,
-              form.isActive ? styles.activeBadge : styles.inactiveBadge,
-            ]}
-          >
-            {form.isActive ? "ACTIVE" : "INACTIVE"}
+          <Text style={styles.statusTitle}>
+            {restaurantExists
+              ? form.name || "Restaurant profile"
+              : "Profile setup"}
           </Text>
+          {restaurantExists ? (
+            <Text
+              style={[
+                styles.statusBadge,
+                form.isActive ? styles.activeBadge : styles.inactiveBadge,
+              ]}
+            >
+              {form.isActive ? "ACTIVE" : "INACTIVE"}
+            </Text>
+          ) : null}
         </View>
 
         <Text style={styles.statusDescription}>
-          {form.isActive
-            ? "Your restaurant is marked as active."
-            : "Your restaurant is currently marked as inactive."}
+          {restaurantExists
+            ? [form.city, form.province].filter(Boolean).join(", ") ||
+              "Manage your restaurant details and settings."
+            : "Create a restaurant profile to manage your public details and settings."}
         </Text>
-
-        <Switch
-          value={form.isActive}
-          onValueChange={(value) => updateField("isActive", value)}
-          trackColor={{ false: "#D8D4CC", true: "#B9AA91" }}
-          thumbColor="#FFFFFF"
-        />
       </View>
 
       {error ? (
@@ -510,121 +513,175 @@ export default function RestaurantManagementScreen() {
         </View>
       ) : null}
 
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Basic information</Text>
-        <Text style={styles.sectionSubtitle}>
-          {"Your restaurant's public identity."}
-        </Text>
-
-        {renderField("Restaurant name *", "name")}
-        {renderField("Description", "description", {
-          multiline: true,
-          placeholder: "Describe your restaurant",
-        })}
-
-        {renderImageUpload(
-          "Restaurant logo",
-          selectedLogo,
-          form.logoUrl,
-          () => void pickImage("logo"),
-          1,
-        )}
-
-        {renderField("Logo image URL", "logoUrl", {
-          keyboardType: "url",
-        })}
-
-        {renderImageUpload(
-          "Restaurant cover image",
-          selectedCover,
-          form.coverImageUrl,
-          () => void pickImage("cover"),
-          16 / 9,
-        )}
-
-        {renderField("Cover image URL", "coverImageUrl", {
-          keyboardType: "url",
-        })}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Contact information</Text>
-        <Text style={styles.sectionSubtitle}>
-          How customers can reach your restaurant.
-        </Text>
-
-        {renderField("Contact email", "contactEmail", {
-          keyboardType: "email-address",
-        })}
-        {renderField("Contact number", "contactNumber", {
-          keyboardType: "phone-pad",
-        })}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Restaurant address</Text>
-        <Text style={styles.sectionSubtitle}>
-          {"Your restaurant's physical location."}
-        </Text>
-
-        {renderField("Street address", "streetAddress")}
-        {renderField("Suburb", "suburb")}
-        {renderField("City", "city")}
-        {renderField("Province", "province")}
-        {renderField("Postal code", "postalCode")}
-        {renderField("Country", "country")}
-        {renderField("Latitude", "latitude", {
-          keyboardType: "decimal-pad",
-        })}
-        {renderField("Longitude", "longitude", {
-          keyboardType: "decimal-pad",
-        })}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Delivery and pricing</Text>
-        <Text style={styles.sectionSubtitle}>
-          Set your delivery fee and minimum order value.
-        </Text>
-
-        {renderField("Delivery fee (R)", "deliveryFee", {
-          keyboardType: "decimal-pad",
-        })}
-        {renderField("Minimum order amount (R)", "minimumOrderAmount", {
-          keyboardType: "decimal-pad",
-        })}
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Opening hours</Text>
-        <Text style={styles.sectionSubtitle}>
-          Enter opening hours as a JSON object.
-        </Text>
-
-        {renderField("Opening hours (JSON)", "openingHours", {
-          multiline: true,
-          placeholder: '{"monday": "09:00 - 18:00"}',
-        })}
-      </View>
-
       <Pressable
-        style={[
-          styles.saveButton,
-          saving && styles.disabledButton,
-        ]}
-        onPress={handleSave}
-        disabled={saving}
+        style={styles.saveButton}
+        onPress={() => {
+          setError("");
+          setSuccess("");
+          setIsFormOpen(true);
+        }}
       >
-        {saving ? (
-          <ActivityIndicator color="#FFFFFF" />
-        ) : (
-          <Text style={styles.saveButtonText}>
-            {restaurantExists
-              ? "SAVE CHANGES"
-              : "CREATE RESTAURANT PROFILE"}
-          </Text>
-        )}
+        <Text style={styles.saveButtonText}>
+          {restaurantExists
+            ? "EDIT RESTAURANT DETAILS"
+            : "CREATE RESTAURANT PROFILE"}
+        </Text>
       </Pressable>
+
+      <PopupFormModal
+        visible={isFormOpen}
+        title={
+          restaurantExists
+            ? "Edit restaurant details"
+            : "Create restaurant profile"
+        }
+        closeDisabled={saving}
+        onClose={() => setIsFormOpen(false)}
+      >
+        {error ? (
+          <View style={styles.messageCard}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.statusCard}>
+          <View style={styles.statusHeader}>
+            <Text style={styles.statusTitle}>Restaurant status</Text>
+            <Text
+              style={[
+                styles.statusBadge,
+                form.isActive ? styles.activeBadge : styles.inactiveBadge,
+              ]}
+            >
+              {form.isActive ? "ACTIVE" : "INACTIVE"}
+            </Text>
+          </View>
+
+          <Text style={styles.statusDescription}>
+            {form.isActive
+              ? "Your restaurant is marked as active."
+              : "Your restaurant is currently marked as inactive."}
+          </Text>
+
+          <Switch
+            value={form.isActive}
+            onValueChange={(value) => updateField("isActive", value)}
+            trackColor={{ false: "#D8D4CC", true: "#B9AA91" }}
+            thumbColor="#FFFFFF"
+          />
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Basic information</Text>
+          <Text style={styles.sectionSubtitle}>
+            {"Your restaurant's public identity."}
+          </Text>
+
+          {renderField("Restaurant name *", "name")}
+          {renderField("Description", "description", {
+            multiline: true,
+            placeholder: "Describe your restaurant",
+          })}
+
+          {renderImageUpload(
+            "Restaurant logo",
+            selectedLogo,
+            form.logoUrl,
+            () => void pickImage("logo"),
+            1,
+          )}
+
+          {renderField("Logo image URL", "logoUrl", {
+            keyboardType: "url",
+          })}
+
+          {renderImageUpload(
+            "Restaurant cover image",
+            selectedCover,
+            form.coverImageUrl,
+            () => void pickImage("cover"),
+            16 / 9,
+          )}
+
+          {renderField("Cover image URL", "coverImageUrl", {
+            keyboardType: "url",
+          })}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Contact information</Text>
+          <Text style={styles.sectionSubtitle}>
+            How customers can reach your restaurant.
+          </Text>
+
+          {renderField("Contact email", "contactEmail", {
+            keyboardType: "email-address",
+          })}
+          {renderField("Contact number", "contactNumber", {
+            keyboardType: "phone-pad",
+          })}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Restaurant address</Text>
+          <Text style={styles.sectionSubtitle}>
+            {"Your restaurant's physical location."}
+          </Text>
+
+          {renderField("Street address", "streetAddress")}
+          {renderField("Suburb", "suburb")}
+          {renderField("City", "city")}
+          {renderField("Province", "province")}
+          {renderField("Postal code", "postalCode")}
+          {renderField("Country", "country")}
+          {renderField("Latitude", "latitude", {
+            keyboardType: "decimal-pad",
+          })}
+          {renderField("Longitude", "longitude", {
+            keyboardType: "decimal-pad",
+          })}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Delivery and pricing</Text>
+          <Text style={styles.sectionSubtitle}>
+            Set your delivery fee and minimum order value.
+          </Text>
+
+          {renderField("Delivery fee (R)", "deliveryFee", {
+            keyboardType: "decimal-pad",
+          })}
+          {renderField("Minimum order amount (R)", "minimumOrderAmount", {
+            keyboardType: "decimal-pad",
+          })}
+        </View>
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Opening hours</Text>
+          <Text style={styles.sectionSubtitle}>
+            Enter opening hours as a JSON object.
+          </Text>
+
+          {renderField("Opening hours (JSON)", "openingHours", {
+            multiline: true,
+            placeholder: '{"monday": "09:00 - 18:00"}',
+          })}
+        </View>
+
+        <Pressable
+          style={[styles.saveButton, saving && styles.disabledButton]}
+          onPress={handleSave}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator color="#FFFFFF" />
+          ) : (
+            <Text style={styles.saveButtonText}>
+              {restaurantExists ? "SAVE CHANGES" : "CREATE RESTAURANT PROFILE"}
+            </Text>
+          )}
+        </Pressable>
+      </PopupFormModal>
 
       <Text style={styles.footerText}>FLEURISH ADMINISTRATION</Text>
     </ScrollView>

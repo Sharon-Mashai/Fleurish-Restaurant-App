@@ -14,8 +14,10 @@ export const getCategoryMenu = async (categoryId: number) => {
        image_id AS "imageId",
        display_order AS "displayOrder"
      FROM categories
-     WHERE is_active = TRUE
+     WHERE id = $1
+       AND is_active = TRUE
      ORDER BY display_order ASC, name ASC`,
+    [categoryId],
   );
 
   const category = categoryResult.rows[0];

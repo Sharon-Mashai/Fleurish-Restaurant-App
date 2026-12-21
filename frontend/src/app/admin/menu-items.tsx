@@ -29,6 +29,7 @@ import {
 import { uploadImage } from "../../services/images";
 import { resolveImageUrl } from "../../services/imageUrl";
 import ConfirmationModal from "../../components/ConfirmationModal";
+import PopupFormModal from "../../components/PopupFormModal";
 import { useNotification } from "../../notifications/NotificationProvider";
 
 type FormState = {
@@ -422,25 +423,22 @@ export default function MenuItemManagementScreen() {
         </View>
       ) : null}
 
-      {!showForm ? (
-        <Pressable
-          style={styles.addButton}
-          onPress={openCreateForm}
-          disabled={categories.length === 0}
-        >
-          <Text style={styles.addButtonText}>+ ADD NEW MENU ITEM</Text>
-        </Pressable>
-      ) : (
-        <View style={styles.formCard}>
-          <View style={styles.formHeader}>
-            <Text style={styles.sectionTitle}>
-              {editingItem ? "Edit menu item" : "New menu item"}
-            </Text>
-            <Pressable onPress={closeForm}>
-              <Text style={styles.cancelText}>CANCEL</Text>
-            </Pressable>
-          </View>
+      <Pressable
+        style={styles.addButton}
+        onPress={openCreateForm}
+        disabled={categories.length === 0}
+      >
+        <Text style={styles.addButtonText}>+ ADD NEW MENU ITEM</Text>
+      </Pressable>
 
+      <PopupFormModal
+        visible={showForm}
+        title={editingItem ? "Edit menu item" : "New menu item"}
+        closeDisabled={saving}
+        onClose={closeForm}
+      >
+        <View style={styles.formCard}>
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
           <Text style={styles.sectionSubtitle}>
             Add the dish details below.
           </Text>
@@ -589,7 +587,7 @@ export default function MenuItemManagementScreen() {
             )}
           </Pressable>
         </View>
-      )}
+      </PopupFormModal>
 
       <View style={styles.listHeader}>
         <View>

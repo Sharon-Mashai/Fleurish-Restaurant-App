@@ -24,6 +24,7 @@ import {
 import AddressSection from "../components/AddressSection";
 import { useNotification } from "../notifications/NotificationProvider";
 import LogoutButton from "../components/LogoutButton";
+import PopupFormModal from "../components/PopupFormModal";
 
 export default function ProfileScreen() {
   const router = useRouter();
@@ -37,6 +38,7 @@ export default function ProfileScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [editError, setEditError] = useState("");
 
   const loadProfile = async () => {
     try {
@@ -101,13 +103,19 @@ export default function ProfileScreen() {
   }, [notifyError]);
 
   const handleSave = async () => {
+    setEditError("");
+
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      notifyError("Complete all required fields.");
+      const message = "Complete all required fields.";
+      setEditError(message);
+      notifyError(message);
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      notifyError("Enter a valid email address.");
+      const message = "Enter a valid email address.";
+      setEditError(message);
+      notifyError(message);
       return;
     }
 
@@ -137,10 +145,33 @@ export default function ProfileScreen() {
           ? error.response.data.message
           : "We couldn't update your profile. Please try again.";
 
+      setEditError(message);
       notifyError(message);
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const closeEditForm = () => {
+    if (isSaving || !profile) return;
+
+    setEditError("");
+    setFirstName(profile.first_name);
+    setLastName(profile.last_name);
+    setEmail(profile.email);
+    setContactNumber(profile.contact_number ?? "");
+    setIsEditing(false);
+  };
+
+  const openEditForm = () => {
+    if (!profile) return;
+
+    setFirstName(profile.first_name);
+    setLastName(profile.last_name);
+    setEmail(profile.email);
+    setContactNumber(profile.contact_number ?? "");
+    setEditError("");
+    setIsEditing(true);
   };
 
   const handleBack = () => {
@@ -234,78 +265,113 @@ export default function ProfileScreen() {
 
         <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Personal Information</Text>
-          {!isEditing && (
-            <Pressable onPress={() => setIsEditing(true)}>
-              <Text style={styles.editText}>EDIT</Text>
-            </Pressable>
-          )}
+          <Pressable onPress={openEditForm}>
+            <Text style={styles.editText}>EDIT</Text>
+          </Pressable>
         </View>
 
         <View style={styles.form}>
           <View style={styles.field}>
             <Text style={styles.label}>FIRST NAME</Text>
-            <TextInput
-              style={[styles.input, !isEditing && styles.readOnlyInput]}
-              value={firstName}
-              onChangeText={setFirstName}
-              editable={isEditing}
-              placeholder="First name"
-              placeholderTextColor="#929292"
-            />
+            <Text style={styles.profileValue}>{profile.first_name}</Text>
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>LAST NAME</Text>
-            <TextInput
-              style={[styles.input, !isEditing && styles.readOnlyInput]}
-              value={lastName}
-              onChangeText={setLastName}
-              editable={isEditing}
-              placeholder="Last name"
-              placeholderTextColor="#929292"
-            />
+            <Text style={styles.profileValue}>{profile.last_name}</Text>
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>EMAIL ADDRESS</Text>
-            <TextInput
-              style={[styles.input, !isEditing && styles.readOnlyInput]}
-              value={email}
-              onChangeText={setEmail}
-              editable={isEditing}
-              keyboardType="email-address"
-              autoCapitalize="none"
-              placeholder="Email address"
-              placeholderTextColor="#929292"
-            />
+            <Text style={styles.profileValue}>{profile.email}</Text>
           </View>
 
           <View style={styles.field}>
             <Text style={styles.label}>CONTACT NUMBER</Text>
-            <TextInput
-              style={[styles.input, !isEditing && styles.readOnlyInput]}
-              value={contactNumber}
-              onChangeText={setContactNumber}
-              editable={isEditing}
-              keyboardType="phone-pad"
-              placeholder="Add your contact number"
-              placeholderTextColor="#929292"
-            />
+            <Text style={styles.profileValue}>
+              {profile.contact_number || "Not provided"}
+            </Text>
           </View>
         </View>
 
-        {isEditing && (
+        <PopupFormModal
+          visible={isEditing}
+          title="Edit personal information"
+          closeDisabled={isSaving}
+          onClose={closeEditForm}
+        >
+          {editError ? (
+            <View style={styles.formErrorCard}>
+              <Text style={styles.formErrorText}>{editError}</Text>
+            </View>
+          ) : null}
+
+          <View style={styles.form}>
+            <View style={styles.field}>
+              <Text style={styles.label}>FIRST NAME</Text>
+              <TextInput
+                style={styles.input}
+                value={firstName}
+                onChangeText={(value) => {
+                  setFirstName(value);
+                  setEditError("");
+                }}
+                placeholder="First name"
+                placeholderTextColor="#929292"
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>LAST NAME</Text>
+              <TextInput
+                style={styles.input}
+                value={lastName}
+                onChangeText={(value) => {
+                  setLastName(value);
+                  setEditError("");
+                }}
+                placeholder="Last name"
+                placeholderTextColor="#929292"
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>EMAIL ADDRESS</Text>
+              <TextInput
+                style={styles.input}
+                value={email}
+                onChangeText={(value) => {
+                  setEmail(value);
+                  setEditError("");
+                }}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                placeholder="Email address"
+                placeholderTextColor="#929292"
+              />
+            </View>
+
+            <View style={styles.field}>
+              <Text style={styles.label}>CONTACT NUMBER</Text>
+              <TextInput
+                style={styles.input}
+                value={contactNumber}
+                onChangeText={(value) => {
+                  setContactNumber(value);
+                  setEditError("");
+                }}
+                keyboardType="phone-pad"
+                placeholder="Add your contact number"
+                placeholderTextColor="#929292"
+              />
+            </View>
+          </View>
+
           <View style={styles.actions}>
             <Pressable
               style={styles.secondaryButton}
               disabled={isSaving}
-              onPress={() => {
-                setFirstName(profile.first_name);
-                setLastName(profile.last_name);
-                setEmail(profile.email);
-                setContactNumber(profile.contact_number ?? "");
-                setIsEditing(false);
-              }}
+              onPress={closeEditForm}
             >
               <Text style={styles.secondaryButtonText}>Cancel</Text>
             </Pressable>
@@ -322,7 +388,7 @@ export default function ProfileScreen() {
               )}
             </Pressable>
           </View>
-        )}
+        </PopupFormModal>
 
         <Pressable
           style={styles.ordersLink}
@@ -504,6 +570,25 @@ const styles = StyleSheet.create({
     fontFamily: "Montserrat-Regular",
     fontSize: 13,
     backgroundColor: "#FFFFFF",
+  },
+  profileValue: {
+    minHeight: 40,
+    paddingVertical: 10,
+    color: "#171717",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 13,
+  },
+  formErrorCard: {
+    marginBottom: 18,
+    padding: 12,
+    backgroundColor: "#F7E9E6",
+    borderRadius: 8,
+  },
+  formErrorText: {
+    color: "#9C4038",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+    lineHeight: 18,
   },
   readOnlyInput: {
     backgroundColor: "#F1EFEA",

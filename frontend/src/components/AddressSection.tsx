@@ -18,6 +18,7 @@ import {
   type CustomerAddress,
 } from "../services/address";
 import ConfirmationModal from "./ConfirmationModal";
+import PopupFormModal from "./PopupFormModal";
 import { useNotification } from "../notifications/NotificationProvider";
 
 const initialForm = {
@@ -51,6 +52,7 @@ export default function AddressSection() {
   );
   const [deleteErrorMessage, setDeleteErrorMessage] = useState("");
   const [fieldErrors, setFieldErrors] = useState<AddressFormErrors>({});
+  const [formError, setFormError] = useState("");
 
   const loadAddresses = async () => {
     setIsLoading(true);
@@ -108,6 +110,7 @@ export default function AddressSection() {
   }, [notifyError]);
 
   const updateField = (field: keyof typeof initialForm, value: string) => {
+    setFormError("");
     setForm((current) => ({
       ...current,
       [field]: value,
@@ -122,6 +125,7 @@ export default function AddressSection() {
   const openAddForm = () => {
     setForm(initialForm);
     setFieldErrors({});
+    setFormError("");
     setEditingAddressId(null);
     setShowForm(true);
   };
@@ -139,6 +143,7 @@ export default function AddressSection() {
     });
 
     setFieldErrors({});
+    setFormError("");
     setEditingAddressId(address.id);
     setShowForm(true);
   };
@@ -146,11 +151,13 @@ export default function AddressSection() {
   const closeForm = () => {
     setForm(initialForm);
     setFieldErrors({});
+    setFormError("");
     setEditingAddressId(null);
     setShowForm(false);
   };
 
   const handleSaveAddress = async () => {
+    setFormError("");
     const errors: AddressFormErrors = {};
 
     if (!form.recipientName.trim()) {
@@ -221,6 +228,7 @@ export default function AddressSection() {
           ? error.response.data.message
           : "We couldn't save your address. Please try again.";
 
+      setFormError(message);
       notifyError(message);
     } finally {
       setIsSaving(false);
@@ -354,17 +362,23 @@ export default function AddressSection() {
         </Pressable>
       </View>
 
-      {showForm && (
+      <PopupFormModal
+        visible={showForm}
+        title={
+          editingAddressId !== null
+            ? "Edit Delivery Address"
+            : "New Delivery Address"
+        }
+        closeDisabled={isSaving}
+        onClose={closeForm}
+      >
         <View style={styles.formCard}>
-          <Text style={styles.formTitle}>
-            {editingAddressId !== null
-              ? "Edit Delivery Address"
-              : "New Delivery Address"}
-          </Text>
-
           <Text style={styles.formSubtitle}>
             Enter the details for your delivery location.
           </Text>
+          {formError ? (
+            <Text style={styles.fieldErrorText}>{formError}</Text>
+          ) : null}
 
           <Text style={styles.label}>ADDRESS LABEL</Text>
 
@@ -430,7 +444,7 @@ export default function AddressSection() {
             )}
           </Pressable>
         </View>
-      )}
+      </PopupFormModal>
 
       {isLoading ? (
         <View style={styles.stateContainer}>

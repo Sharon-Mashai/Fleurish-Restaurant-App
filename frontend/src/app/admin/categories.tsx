@@ -24,6 +24,7 @@ import {
 import { uploadImage } from "../../services/images";
 import { resolveImageUrl } from "../../services/imageUrl";
 import ConfirmationModal from "../../components/ConfirmationModal";
+import PopupFormModal from "../../components/PopupFormModal";
 import { useNotification } from "../../notifications/NotificationProvider";
 
 type FormState = {
@@ -365,21 +366,18 @@ export default function CategoryManagementScreen() {
         </View>
       ) : null}
 
-      {!showForm ? (
-        <Pressable style={styles.addButton} onPress={openCreateForm}>
-          <Text style={styles.addButtonText}>+ ADD NEW CATEGORY</Text>
-        </Pressable>
-      ) : (
-        <View style={styles.formCard}>
-          <View style={styles.formHeader}>
-            <Text style={styles.sectionTitle}>
-              {editingCategory ? "Edit category" : "New category"}
-            </Text>
-            <Pressable onPress={closeForm}>
-              <Text style={styles.cancelText}>CANCEL</Text>
-            </Pressable>
-          </View>
+      <Pressable style={styles.addButton} onPress={openCreateForm}>
+        <Text style={styles.addButtonText}>+ ADD NEW CATEGORY</Text>
+      </Pressable>
 
+      <PopupFormModal
+        visible={showForm}
+        title={editingCategory ? "Edit category" : "New category"}
+        closeDisabled={saving}
+        onClose={closeForm}
+      >
+        <View style={styles.formCard}>
+          {error ? <Text style={styles.errorText}>{error}</Text> : null}
           <Text style={styles.sectionSubtitle}>
             Add the category details below.
           </Text>
@@ -456,7 +454,7 @@ export default function CategoryManagementScreen() {
             )}
           </Pressable>
         </View>
-      )}
+      </PopupFormModal>
 
       <View style={styles.listHeader}>
         <View>
