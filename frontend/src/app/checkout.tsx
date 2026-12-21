@@ -18,6 +18,8 @@ import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { getCart, CartData } from "../services/cart";
 import { getCustomerAddresses, CustomerAddress } from "../services/address";
 import { initializeCheckout } from "../services/checkout";
+import ConfirmationModal from "../components/ConfirmationModal";
+import { useNotification } from "../notifications/NotificationProvider";
 
 const DELIVERY_FEE = 12;
 
@@ -30,6 +32,7 @@ const formatPrice = (price: string | number): string => {
 
 export default function CheckoutScreen() {
   const router = useRouter();
+  const { notifyError } = useNotification();
   const isActiveRef = useRef(false);
 
   const [cart, setCart] = useState<CartData | null>(null);
@@ -40,7 +43,17 @@ export default function CheckoutScreen() {
   const [specialInstructions, setSpecialInstructions] = useState("");
   const [isLoading, setIsLoading] = useState(true);
   const [isPaying, setIsPaying] = useState(false);
+  const [showPaymentConfirmation, setShowPaymentConfirmation] =
+    useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const reportError = useCallback(
+    (message: string) => {
+      setError(message);
+      notifyError(message);
+    },
+    [notifyError],
+  );
 
   const loadCheckoutData = useCallback(async () => {
     try {
@@ -73,14 +86,14 @@ export default function CheckoutScreen() {
       });
     } catch {
       if (isActiveRef.current) {
-        setError("We couldn't load your checkout details. Please try again.");
+        reportError("We couldn't load your checkout details. Please try again.");
       }
     } finally {
       if (isActiveRef.current) {
         setIsLoading(false);
       }
     }
-  }, []);
+  }, [reportError]);
 
   useFocusEffect(
     useCallback(() => {
@@ -101,23 +114,28 @@ export default function CheckoutScreen() {
   const total = subtotal + DELIVERY_FEE;
   const hasItems = (cart?.items.length ?? 0) > 0;
 
-  const handlePayment = async () => {
+  const handlePayment = () => {
     if (!selectedAddressId) {
-      setError("Please select a delivery address before continuing.");
+      reportError("Please select a delivery address before continuing.");
       return;
     }
 
     if (!hasItems) {
-      setError("Your cart is empty. Add items before checking out.");
+      reportError("Your cart is empty. Add items before checking out.");
       return;
     }
 
+    setError(null);
+    setShowPaymentConfirmation(true);
+  };
+
+  const startPayment = async (addressId: number) => {
     try {
       setIsPaying(true);
       setError(null);
 
       const response = await initializeCheckout({
-        addressId: selectedAddressId,
+        addressId,
         specialInstructions: specialInstructions.trim() || undefined,
       });
 
@@ -134,7 +152,7 @@ export default function CheckoutScreen() {
       );
 
       if (result.type === "cancel" || result.type === "dismiss") {
-        setError(
+        reportError(
           "Payment was not completed. You can try again when you're ready.",
         );
       } else if (result.type === "success" && result.url) {
@@ -147,7 +165,7 @@ export default function CheckoutScreen() {
             params: { reference },
           });
         } else {
-          setError(
+          reportError(
             "We couldn't retrieve your payment reference. Please contact support.",
           );
         }
@@ -158,7 +176,7 @@ export default function CheckoutScreen() {
           ? paymentError.message
           : "We couldn't start your payment. Please try again.";
 
-      setError(message);
+      reportError(message);
     } finally {
       setIsPaying(false);
     }
@@ -416,6 +434,23 @@ export default function CheckoutScreen() {
           <Text style={styles.footer}>GOOD FOOD. GOOD MOMENTS.</Text>
         </View>
       </ScrollView>
+
+      <ConfirmationModal
+        visible={showPaymentConfirmation}
+        title="Continue to payment?"
+        message={`Your order total is ${formatPrice(total)}. You will be redirected to Paystack to securely complete your payment.`}
+        confirmLabel="CONTINUE TO PAYSTACK"
+        isLoading={isPaying}
+        onCancel={() => setShowPaymentConfirmation(false)}
+        onConfirm={() => {
+          setShowPaymentConfirmation(false);
+          if (selectedAddressId) {
+            void startPayment(selectedAddressId);
+          } else {
+            reportError("Please select a delivery address before continuing.");
+          }
+        }}
+      />
     </SafeAreaView>
   );
 }
@@ -426,6 +461,7 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     maxWidth: 900,
+    alignSelf: "center",
     paddingHorizontal: 24,
     paddingTop: 18,
     paddingBottom: 40,

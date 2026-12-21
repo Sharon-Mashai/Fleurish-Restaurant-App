@@ -6,11 +6,13 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { verifyCheckoutPayment } from "../../services/checkout";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { CancelCircleIcon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
+import { useNotification } from "../../notifications/NotificationProvider";
 
 type VerificationStatus = "verifying" | "success" | "failed" | "error";
 
 export default function CheckoutCallbackScreen() {
   const router = useRouter();
+  const { notifySuccess, notifyError } = useNotification();
   const params = useLocalSearchParams<{ reference?: string | string[] }>();
 
   const reference = Array.isArray(params.reference)
@@ -28,7 +30,9 @@ export default function CheckoutCallbackScreen() {
     const verifyPayment = async () => {
       if (!reference) {
         setStatus("failed");
-        setMessage("We could not find your payment reference.");
+        const errorMessage = "We could not find your payment reference.";
+        setMessage(errorMessage);
+        notifyError(errorMessage);
         return;
       }
 
@@ -43,17 +47,21 @@ export default function CheckoutCallbackScreen() {
         if (response.data.paymentStatus === "paid") {
           setOrderId(response.data.orderId);
           setStatus("success");
+          notifySuccess("Your payment was successful. Your order has been received.");
         } else {
           setStatus("failed");
-          setMessage("Your payment could not be confirmed.");
+          const errorMessage = "Your payment could not be confirmed.";
+          setMessage(errorMessage);
+          notifyError(errorMessage);
         }
       } catch {
         if (!isMounted) return;
 
         setStatus("error");
-        setMessage(
-          "We could not verify your payment. Please try again.",
-        );
+        const errorMessage =
+          "We could not verify your payment. Please try again.";
+        setMessage(errorMessage);
+        notifyError(errorMessage);
       }
     };
 
@@ -62,7 +70,7 @@ export default function CheckoutCallbackScreen() {
     return () => {
       isMounted = false;
     };
-  }, [reference, retryCount]);
+  }, [notifyError, notifySuccess, reference, retryCount]);
 
   const handleRetry = () => {
     setRetryCount((current) => current + 1);

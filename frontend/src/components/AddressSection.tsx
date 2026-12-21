@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -18,6 +17,8 @@ import {
   type AddressLabel,
   type CustomerAddress,
 } from "../services/address";
+import ConfirmationModal from "./ConfirmationModal";
+import { useNotification } from "../notifications/NotificationProvider";
 
 const initialForm = {
   label: "Home" as AddressLabel,
@@ -33,6 +34,7 @@ const initialForm = {
 type AddressFormErrors = Partial<Record<keyof typeof initialForm, string>>;
 
 export default function AddressSection() {
+  const { notifySuccess, notifyError } = useNotification();
   const [addresses, setAddresses] = useState<CustomerAddress[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState("");
@@ -64,6 +66,7 @@ export default function AddressSection() {
           : "We couldn't load your saved addresses. Please try again.";
 
       setErrorMessage(message);
+      notifyError(message);
     } finally {
       setIsLoading(false);
     }
@@ -89,6 +92,7 @@ export default function AddressSection() {
             : "We couldn't load your saved addresses. Please try again.";
 
         setErrorMessage(message);
+        notifyError(message);
       } finally {
         if (isActive) {
           setIsLoading(false);
@@ -101,7 +105,7 @@ export default function AddressSection() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [notifyError]);
 
   const updateField = (field: keyof typeof initialForm, value: string) => {
     setForm((current) => ({
@@ -206,8 +210,7 @@ export default function AddressSection() {
       setErrorMessage("");
       closeForm();
 
-      Alert.alert(
-        isEditing ? "Address updated" : "Address saved",
+      notifySuccess(
         isEditing
           ? "Your delivery address has been updated."
           : "Your delivery address has been added.",
@@ -218,10 +221,7 @@ export default function AddressSection() {
           ? error.response.data.message
           : "We couldn't save your address. Please try again.";
 
-      Alert.alert(
-        editingAddressId !== null ? "Update failed" : "Unable to save address",
-        message,
-      );
+      notifyError(message);
     } finally {
       setIsSaving(false);
     }
@@ -236,17 +236,14 @@ export default function AddressSection() {
       const response = await getCustomerAddresses();
       setAddresses(response.data);
 
-      Alert.alert(
-        "Default address updated",
-        "Your default delivery address has been changed.",
-      );
+      notifySuccess("Your default delivery address has been changed.");
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't update your default address. Please try again.";
 
-      Alert.alert("Unable to update address", message);
+      notifyError(message);
     } finally {
       setSettingDefaultId(null);
     }
@@ -272,6 +269,7 @@ export default function AddressSection() {
       }
 
       setConfirmingDeleteId(null);
+      notifySuccess("Your delivery address has been deleted.");
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
@@ -279,10 +277,15 @@ export default function AddressSection() {
           : "We couldn't delete your address. Please try again.";
 
       setDeleteErrorMessage(message);
+      notifyError(message);
     } finally {
       setDeletingAddressId(null);
     }
   };
+
+  const addressToDelete = addresses.find(
+    (address) => address.id === confirmingDeleteId,
+  );
 
   const formatAddress = (address: CustomerAddress) =>
     [
@@ -491,58 +494,40 @@ export default function AddressSection() {
                 </Pressable>
               )}
 
-              {confirmingDeleteId === address.id ? (
-                <View style={styles.deleteConfirmation}>
-                  <Text style={styles.deleteConfirmationText}>
-                    Are you sure you want to delete this address?
-                  </Text>
-
-                  {deleteErrorMessage ? (
-                    <Text style={styles.deleteErrorText}>
-                      {deleteErrorMessage}
-                    </Text>
-                  ) : null}
-
-                  <View style={styles.deleteConfirmationActions}>
-                    <Pressable
-                      style={styles.cancelDeleteButton}
-                      disabled={deletingAddressId !== null}
-                      onPress={() => {
-                        setConfirmingDeleteId(null);
-                        setDeleteErrorMessage("");
-                      }}
-                    >
-                      <Text style={styles.cancelDeleteText}>CANCEL</Text>
-                    </Pressable>
-
-                    <Pressable
-                      style={styles.confirmDeleteButton}
-                      disabled={deletingAddressId !== null}
-                      onPress={() => void confirmDeleteAddress(address)}
-                    >
-                      {deletingAddressId === address.id ? (
-                        <ActivityIndicator size="small" color="#FFFFFF" />
-                      ) : (
-                        <Text style={styles.confirmDeleteText}>DELETE</Text>
-                      )}
-                    </Pressable>
-                  </View>
-                </View>
-              ) : (
-                <Pressable
-                  style={styles.deleteButton}
-                  disabled={
-                    deletingAddressId !== null || settingDefaultId !== null
-                  }
-                  onPress={() => handleDeleteAddress(address)}
-                >
-                  <Text style={styles.deleteButtonText}>DELETE ADDRESS</Text>
-                </Pressable>
-              )}
+              <Pressable
+                style={styles.deleteButton}
+                disabled={
+                  deletingAddressId !== null || settingDefaultId !== null
+                }
+                onPress={() => handleDeleteAddress(address)}
+              >
+                <Text style={styles.deleteButtonText}>DELETE ADDRESS</Text>
+              </Pressable>
             </View>
           ))}
         </View>
       )}
+
+      <ConfirmationModal
+        visible={addressToDelete !== undefined}
+        title="Delete address?"
+        message={
+          addressToDelete
+            ? `Are you sure you want to delete the ${addressToDelete.label.toLowerCase()} delivery address?`
+            : ""
+        }
+        confirmLabel="DELETE ADDRESS"
+        destructive
+        isLoading={deletingAddressId === confirmingDeleteId}
+        errorMessage={deleteErrorMessage}
+        onCancel={() => {
+          setConfirmingDeleteId(null);
+          setDeleteErrorMessage("");
+        }}
+        onConfirm={() => {
+          if (addressToDelete) void confirmDeleteAddress(addressToDelete);
+        }}
+      />
     </View>
   );
 }
@@ -800,53 +785,6 @@ const styles = StyleSheet.create({
   },
   deleteButtonText: {
     color: "#C0392B",
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 9,
-    letterSpacing: 1,
-  },
-  deleteConfirmation: {
-    marginTop: 12,
-    padding: 12,
-    backgroundColor: "#F8F5F0",
-    borderRadius: 8,
-    gap: 12,
-  },
-  deleteConfirmationText: {
-    color: "#171717",
-    fontFamily: "Montserrat-Regular",
-    fontSize: 11,
-  },
-  deleteErrorText: {
-    color: "#C0392B",
-    fontFamily: "Montserrat-Regular",
-    fontSize: 10,
-  },
-  deleteConfirmationActions: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  cancelDeleteButton: {
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-  },
-  cancelDeleteText: {
-    color: "#666666",
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 9,
-    letterSpacing: 1,
-  },
-  confirmDeleteButton: {
-    minWidth: 90,
-    minHeight: 36,
-    paddingHorizontal: 14,
-    backgroundColor: "#C0392B",
-    borderRadius: 6,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  confirmDeleteText: {
-    color: "#FFFFFF",
     fontFamily: "Montserrat-SemiBold",
     fontSize: 9,
     letterSpacing: 1,

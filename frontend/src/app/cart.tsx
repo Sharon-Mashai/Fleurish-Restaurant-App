@@ -1,6 +1,6 @@
 
 import { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, Text,View,} from "react-native";
+import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, Text,View,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useAppDispatch, useAppSelector } from "../hooks/redux";
@@ -9,6 +9,12 @@ import { clearCart, getCart, removeCartItem, updateCartItem,} from "../services/
 import { resolveImageUrl } from "../services/imageUrl";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import ConfirmationModal from "../components/ConfirmationModal";
+import { useNotification } from "../notifications/NotificationProvider";
+
+type PendingCartAction =
+  | { type: "remove"; itemId: string | number; itemName: string }
+  | { type: "clear" };
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -21,6 +27,7 @@ export default function CartScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
   const cart = useAppSelector((state) => state.cart.cart);
+  const { notifySuccess, notifyError } = useNotification();
 
   const isActiveRef = useRef(false);
 
@@ -30,6 +37,9 @@ export default function CartScreen() {
     null,
   );
   const [error, setError] = useState<string | null>(null);
+  const [pendingCartAction, setPendingCartAction] =
+    useState<PendingCartAction | null>(null);
+  const [actionError, setActionError] = useState("");
 
   const loadCart = useCallback(async () => {
     try {
@@ -43,16 +53,17 @@ export default function CartScreen() {
       }
     } catch {
       if (isActiveRef.current) {
-        setError(
-          "We couldn't load your cart. Please check your connection and try again.",
-        );
+        const message =
+          "We couldn't load your cart. Please check your connection and try again.";
+        setError(message);
+        notifyError(message);
       }
     } finally {
       if (isActiveRef.current) {
         setIsLoading(false);
       }
     }
-  }, [dispatch]);
+  }, [dispatch, notifyError]);
 
   useFocusEffect(
     useCallback(() => {
@@ -81,10 +92,7 @@ export default function CartScreen() {
         dispatch(setCart(response.data));
       }
     } catch {
-      Alert.alert(
-        "Unable to update item",
-        "We couldn't update the quantity. Please try again.",
-      );
+      notifyError("We couldn't update the quantity. Please try again.");
     } finally {
       setIsUpdating(false);
       setProcessingItemId(null);
@@ -92,103 +100,67 @@ export default function CartScreen() {
   };
 
   const handleRemoveItem = (itemId: string | number, itemName: string) => {
-    const remove = async () => {
-      if (isUpdating) return;
-
-      try {
-        setIsUpdating(true);
-        setProcessingItemId(itemId);
-
-        const response = await removeCartItem(itemId);
-
-        if (isActiveRef.current) {
-          dispatch(setCart(response.data));
-        }
-      } catch {
-        if (typeof window !== "undefined") {
-          window.alert("We couldn't remove this item. Please try again.");
-        } else {
-          Alert.alert(
-            "Unable to remove item",
-            "We couldn't remove this item. Please try again.",
-          );
-        }
-      } finally {
-        setIsUpdating(false);
-        setProcessingItemId(null);
-      }
-    };
-
-    const message = `Are you sure you want to remove ${itemName} from your cart?`;
-
-    if (typeof window !== "undefined") {
-      if (window.confirm(message)) {
-        void remove();
-      }
-      return;
-    }
-
-    Alert.alert(
-      "Remove item",
-      message,
-      [
-        { text: "CANCEL", style: "cancel" },
-        {
-          text: "REMOVE",
-          style: "destructive",
-          onPress: () => void remove(),
-        },
-      ],
-    );
+    setActionError("");
+    setPendingCartAction({ type: "remove", itemId, itemName });
   };
 
   const handleClearCart = () => {
-    const clear = async () => {
-      if (isUpdating) return;
+    setActionError("");
+    setPendingCartAction({ type: "clear" });
+  };
 
-      try {
-        setIsUpdating(true);
+  const confirmRemoveItem = async (itemId: string | number) => {
+    if (isUpdating) return;
 
-        const response = await clearCart();
+    try {
+      setIsUpdating(true);
+      setProcessingItemId(itemId);
 
-        if (isActiveRef.current) {
-          dispatch(setCart(response.data));
-        }
-      } catch {
-        if (typeof window !== "undefined") {
-          window.alert("We couldn't clear your cart. Please try again.");
-        } else {
-          Alert.alert(
-            "Unable to clear cart",
-            "We couldn't clear your cart. Please try again.",
-          );
-        }
-      } finally {
-        setIsUpdating(false);
+      const response = await removeCartItem(itemId);
+
+      if (isActiveRef.current) {
+        dispatch(setCart(response.data));
+        setPendingCartAction(null);
+        notifySuccess("The item was removed from your cart.");
       }
-    };
-
-    const message = "Are you sure you want to remove all items from your cart?";
-
-    if (typeof window !== "undefined") {
-      if (window.confirm(message)) {
-        void clear();
-      }
-      return;
+    } catch {
+      const message = "We couldn't remove this item. Please try again.";
+      setActionError(message);
+      notifyError(message);
+    } finally {
+      setIsUpdating(false);
+      setProcessingItemId(null);
     }
+  };
 
-    Alert.alert(
-      "Clear shopping cart",
-      message,
-      [
-        { text: "CANCEL", style: "cancel" },
-        {
-          text: "CLEAR CART",
-          style: "destructive",
-          onPress: () => void clear(),
-        },
-      ],
-    );
+  const confirmClearCart = async () => {
+    if (isUpdating) return;
+
+    try {
+      setIsUpdating(true);
+
+      const response = await clearCart();
+
+      if (isActiveRef.current) {
+        dispatch(setCart(response.data));
+        setPendingCartAction(null);
+        notifySuccess("Your cart has been cleared.");
+      }
+    } catch {
+      const message = "We couldn't clear your cart. Please try again.";
+      setActionError(message);
+      notifyError(message);
+    } finally {
+      setIsUpdating(false);
+    }
+  };
+
+  const confirmPendingCartAction = () => {
+    if (pendingCartAction?.type === "remove") {
+      void confirmRemoveItem(pendingCartAction.itemId);
+    } else if (pendingCartAction?.type === "clear") {
+      void confirmClearCart();
+    }
   };
 
   const items = cart?.items ?? [];
@@ -461,6 +433,33 @@ export default function CartScreen() {
           <Text style={styles.footer}>GOOD FOOD. GOOD MOMENTS.</Text>
         </View>
       </ScrollView>
+
+      <ConfirmationModal
+        visible={pendingCartAction !== null}
+        title={
+          pendingCartAction?.type === "clear"
+            ? "Clear shopping cart?"
+            : "Remove item?"
+        }
+        message={
+          pendingCartAction?.type === "clear"
+            ? "Are you sure you want to remove all items from your cart?"
+            : pendingCartAction?.type === "remove"
+              ? `Are you sure you want to remove ${pendingCartAction.itemName} from your cart?`
+              : ""
+        }
+        confirmLabel={
+          pendingCartAction?.type === "clear" ? "CLEAR CART" : "REMOVE ITEM"
+        }
+        destructive
+        isLoading={isUpdating}
+        errorMessage={actionError}
+        onCancel={() => {
+          setPendingCartAction(null);
+          setActionError("");
+        }}
+        onConfirm={confirmPendingCartAction}
+      />
     </SafeAreaView>
   );
 }
@@ -477,6 +476,7 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     maxWidth: 1100,
+    alignSelf: "center",
     paddingHorizontal: 24,
     paddingTop: 18,
     paddingBottom: 40,

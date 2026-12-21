@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { isAxiosError } from "axios";
 import { registerUser } from "../services/auth";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppDispatch } from "../hooks/redux";
@@ -9,10 +9,12 @@ import { setCredentials } from "../redux/slices/authSlice";
 import { saveAuthSession } from "../services/authStorage";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { useNotification } from "../notifications/NotificationProvider";
 
 export default function RegisterScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const { notifySuccess, notifyError } = useNotification();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -36,23 +38,17 @@ export default function RegisterScreen() {
       !password ||
       !confirmPassword
     ) {
-      Alert.alert(
-        "Missing information",
-        "Please complete all required fields.",
-      );
+      notifyError("Please complete all required fields.");
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert("Invalid email", "Please enter a valid email address.");
+      notifyError("Please enter a valid email address.");
       return;
     }
 
     if (password.length < 6) {
-      Alert.alert(
-        "Invalid password",
-        "Your password must contain at least 6 characters.",
-      );
+      notifyError("Your password must contain at least 6 characters.");
       return;
     }
 
@@ -62,18 +58,14 @@ export default function RegisterScreen() {
       !/[0-9]/.test(password) ||
       !/[^A-Za-z0-9]/.test(password)
     ) {
-      Alert.alert(
-        "Weak password",
+      notifyError(
         "Include an uppercase letter, lowercase letter, number and special character.",
       );
       return;
     }
 
     if (password !== confirmPassword) {
-      Alert.alert(
-        "Passwords do not match",
-        "Please confirm your password again.",
-      );
+      notifyError("Please confirm your password again.");
       return;
     }
 
@@ -93,15 +85,16 @@ export default function RegisterScreen() {
       const session = response.data;
 
       await saveAuthSession(session);
-dispatch(setCredentials(session));
-router.replace("/home");
+      dispatch(setCredentials(session));
+      notifySuccess("Your account has been created successfully.");
+      router.replace("/home");
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't create your account. Please check your connection and try again.";
 
-      Alert.alert("Registration failed", message);
+      notifyError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -302,6 +295,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
     maxWidth: 620,
+    alignSelf: "center",
     paddingHorizontal: 28,
     paddingTop: 10,
     paddingBottom: 12,

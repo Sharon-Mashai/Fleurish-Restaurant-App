@@ -4,6 +4,7 @@ import { useFonts } from "expo-font";
 import { PlayfairDisplay_400Regular, PlayfairDisplay_600SemiBold,} from "@expo-google-fonts/playfair-display";
 import { Montserrat_400Regular, Montserrat_500Medium, Montserrat_600SemiBold,} from "@expo-google-fonts/montserrat";
 import ReduxProvider from "../redux/ReduxProvider";
+import { NotificationProvider } from "../notifications/NotificationProvider";
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
@@ -20,15 +21,17 @@ export default function RootLayout() {
 
   return (
     <ReduxProvider>
-      <StatusBar style="dark" />
-      <Stack
-        screenOptions={{
-          headerShown: false,
-          contentStyle: {
-            backgroundColor: "#FAF9F6",
-          },
-        }}
-      />
+      <NotificationProvider>
+        <StatusBar style="dark" />
+        <Stack
+          screenOptions={{
+            headerShown: false,
+            contentStyle: {
+              backgroundColor: "#FAF9F6",
+            },
+          }}
+        />
+      </NotificationProvider>
     </ReduxProvider>
   );
 }

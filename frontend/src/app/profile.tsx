@@ -3,7 +3,6 @@ import { isAxiosError } from "axios";
 import { useRouter } from "expo-router";
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -13,16 +12,28 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { HugeiconsIcon } from "@hugeicons/react-native";
-import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+} from "@hugeicons/core-free-icons";
 import {
   getCustomerProfile,
   updateCustomerProfile,
   type CustomerProfile,
 } from "../services/profile";
+import { logoutUser } from "../services/auth";
+import { clearAuthSession } from "../services/authStorage";
+import { clearCredentials } from "../redux/slices/authSlice";
+import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import AddressSection from "../components/AddressSection";
+import ConfirmationModal from "../components/ConfirmationModal";
+import { useNotification } from "../notifications/NotificationProvider";
 
 export default function ProfileScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
+  const refreshToken = useAppSelector((state) => state.auth.refreshToken);
+  const { notifySuccess, notifyError } = useNotification();
 
   const [profile, setProfile] = useState<CustomerProfile | null>(null);
   const [firstName, setFirstName] = useState("");
@@ -32,6 +43,8 @@ export default function ProfileScreen() {
   const [isLoading, setIsLoading] = useState(true);
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [showLogoutConfirmation, setShowLogoutConfirmation] = useState(false);
 
   const loadProfile = async () => {
     try {
@@ -49,7 +62,7 @@ export default function ProfileScreen() {
           ? error.response.data.message
           : "We couldn't load your profile. Please try again.";
 
-      Alert.alert("Unable to load profile", message);
+      notifyError(message);
     } finally {
       setIsLoading(false);
     }
@@ -80,7 +93,7 @@ export default function ProfileScreen() {
             ? error.response.data.message
             : "We couldn't load your profile. Please try again.";
 
-        Alert.alert("Unable to load profile", message);
+        notifyError(message);
       } finally {
         if (isActive) {
           setIsLoading(false);
@@ -93,16 +106,16 @@ export default function ProfileScreen() {
     return () => {
       isActive = false;
     };
-  }, []);
+  }, [notifyError]);
 
   const handleSave = async () => {
     if (!firstName.trim() || !lastName.trim() || !email.trim()) {
-      Alert.alert("Missing information", "Complete all required fields.");
+      notifyError("Complete all required fields.");
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert("Invalid email", "Enter a valid email address.");
+      notifyError("Enter a valid email address.");
       return;
     }
 
@@ -125,22 +138,85 @@ export default function ProfileScreen() {
       setContactNumber(updatedProfile.contact_number ?? "");
       setIsEditing(false);
 
-      Alert.alert("Profile updated", "Your changes have been saved.");
+      notifySuccess("Your profile changes have been saved.");
     } catch (error: unknown) {
       const message =
         isAxiosError(error) && typeof error.response?.data?.message === "string"
           ? error.response.data.message
           : "We couldn't update your profile. Please try again.";
 
-      Alert.alert("Update failed", message);
+      notifyError(message);
     } finally {
       setIsSaving(false);
     }
   };
 
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+
+    let logoutFailed = false;
+
+    try {
+      if (refreshToken) {
+        await logoutUser(refreshToken);
+      }
+    } catch {
+      logoutFailed = true;
+    }
+
+    try {
+      await clearAuthSession();
+    } catch {
+      setIsLoggingOut(false);
+      notifyError(
+        "We couldn't clear the saved session on this device. Please try again.",
+      );
+      return;
+    }
+
+    dispatch(clearCredentials());
+    setShowLogoutConfirmation(false);
+    router.replace("/login");
+
+    if (logoutFailed) {
+      notifyError(
+        "Signed out on this device, but we couldn't revoke your server session. Please reconnect and sign in again.",
+      );
+    } else {
+      notifySuccess("You have signed out successfully.");
+    }
+
+    setIsLoggingOut(false);
+  };
+
+  const handleBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/home");
+    }
+  };
+
+  const backButton = (
+    <Pressable
+      accessibilityRole="button"
+      onPress={handleBack}
+      style={styles.backButton}
+    >
+      <HugeiconsIcon
+        icon={ArrowLeft01Icon}
+        size={16}
+        color="#343A31"
+        strokeWidth={2}
+      />
+      <Text style={styles.backButtonText}>BACK</Text>
+    </Pressable>
+  );
+
   if (isLoading) {
     return (
       <SafeAreaView style={styles.safeArea}>
+        {backButton}
         <View style={styles.centered}>
           <ActivityIndicator size="large" color="#171717" />
           <Text style={styles.loadingText}>Loading your profile...</Text>
@@ -152,6 +228,7 @@ export default function ProfileScreen() {
   if (!profile) {
     return (
       <SafeAreaView style={styles.safeArea}>
+        {backButton}
         <View style={styles.centered}>
           <Text style={styles.errorTitle}>Profile unavailable</Text>
           <Pressable
@@ -178,6 +255,8 @@ export default function ProfileScreen() {
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {backButton}
+
         <View style={styles.brandHeader}>
           <Text style={styles.brand}>FLEURISH</Text>
           <Text style={styles.brandCaption}>YOUR PERSONAL SPACE</Text>
@@ -310,7 +389,27 @@ export default function ProfileScreen() {
         </Pressable>
 
         <AddressSection />
+
+        <Pressable
+          accessibilityRole="button"
+          disabled={isLoggingOut}
+          style={[styles.logoutButton, isLoggingOut && styles.disabledButton]}
+          onPress={() => setShowLogoutConfirmation(true)}
+        >
+          <Text style={styles.logoutButtonText}>LOG OUT</Text>
+        </Pressable>
       </ScrollView>
+
+      <ConfirmationModal
+        visible={showLogoutConfirmation}
+        title="Log out?"
+        message="Are you sure you want to log out of your FLEURISH account?"
+        confirmLabel="LOG OUT"
+        destructive
+        isLoading={isLoggingOut}
+        onCancel={() => setShowLogoutConfirmation(false)}
+        onConfirm={() => void handleLogout()}
+      />
     </SafeAreaView>
   );
 }
@@ -327,6 +426,20 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingTop: 24,
     paddingBottom: 48,
+  },
+  backButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    alignSelf: "flex-start",
+    gap: 7,
+    minHeight: 40,
+    marginBottom: 8,
+  },
+  backButtonText: {
+    color: "#77766D",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
   },
   centered: {
     flex: 1,
@@ -534,5 +647,20 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
     textAlign: "center",
     marginTop: 42,
+  },
+  logoutButton: {
+    minHeight: 50,
+    marginTop: 28,
+    borderWidth: 1,
+    borderColor: "#E8D6D2",
+    borderRadius: 8,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  logoutButtonText: {
+    color: "#9C4038",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 10,
+    letterSpacing: 1,
   },
 });

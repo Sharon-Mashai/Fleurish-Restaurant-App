@@ -22,6 +22,7 @@ import {
 } from "../../services/restaurant";
 import { uploadImage } from "../../services/images";
 import { resolveImageUrl } from "../../services/imageUrl";
+import { useNotification } from "../../notifications/NotificationProvider";
 
 type FormState = {
   name: string;
@@ -73,6 +74,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 
 export default function RestaurantManagementScreen() {
   const router = useRouter();
+  const { notifySuccess, notifyError } = useNotification();
 
   const [form, setForm] = useState<FormState>(initialForm);
   const [restaurantExists, setRestaurantExists] = useState(false);
@@ -80,6 +82,14 @@ export default function RestaurantManagementScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (success) notifySuccess(success);
+  }, [notifySuccess, success]);
+
+  useEffect(() => {
+    if (error) notifyError(error);
+  }, [error, notifyError]);
   const [selectedLogo, setSelectedLogo] =
     useState<ImagePicker.ImagePickerAsset | null>(null);
   const [selectedCover, setSelectedCover] =

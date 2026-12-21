@@ -205,6 +205,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF9F6",
   },
   content: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
     paddingHorizontal: 22,
     paddingTop: 18,
     paddingBottom: 40,

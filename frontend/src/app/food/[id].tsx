@@ -9,10 +9,12 @@ import { getFoodDetails, type FoodDetailsResponse,} from "../../services/food";
 import { resolveImageUrl } from "../../services/imageUrl";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { useNotification } from "../../notifications/NotificationProvider";
 
 export default function FoodDetailsScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const { notifySuccess, notifyError } = useNotification();
   const { id } = useLocalSearchParams<{ id: string }>();
 
   const foodId = Array.isArray(id) ? id[0] : id;
@@ -28,7 +30,9 @@ export default function FoodDetailsScreen() {
 
   const loadFood = useCallback(async (isActive: () => boolean) => {
     if (!Number.isInteger(parsedFoodId) || parsedFoodId <= 0) {
-      setError("This dish could not be found.");
+      const message = "This dish could not be found.";
+      setError(message);
+      notifyError(message);
       setIsLoading(false);
       return;
     }
@@ -44,16 +48,17 @@ export default function FoodDetailsScreen() {
       }
     } catch {
       if (isActive()) {
-        setError(
-          "We couldn't load this dish. Please check your connection and try again.",
-        );
+        const message =
+          "We couldn't load this dish. Please check your connection and try again.";
+        setError(message);
+        notifyError(message);
       }
     } finally {
       if (isActive()) {
         setIsLoading(false);
       }
     }
-  }, [parsedFoodId]);
+  }, [notifyError, parsedFoodId]);
 
   useEffect(() => {
     let isMounted = true;
@@ -85,8 +90,11 @@ export default function FoodDetailsScreen() {
 
       dispatch(setCart(response.data));
       setCartMessage("This dish has been added to your cart.");
+      notifySuccess(`${food.item.name} has been added to your cart.`);
     } catch {
-      setCartError("We couldn't add this dish. Please try again.");
+      const message = "We couldn't add this dish. Please try again.";
+      setCartError(message);
+      notifyError(message);
     } finally {
       setIsAddingToCart(false);
     }
@@ -248,6 +256,9 @@ const styles = StyleSheet.create({
     backgroundColor: "#FAF9F6",
   },
   content: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
     paddingHorizontal: 22,
     paddingTop: 18,
     paddingBottom: 40,

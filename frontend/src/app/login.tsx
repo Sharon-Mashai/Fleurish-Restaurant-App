@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
+import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View,} from "react-native";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { isAxiosError } from "axios";
@@ -10,10 +10,12 @@ import { setCredentials } from "../redux/slices/authSlice";
 import { useAppDispatch } from "../hooks/redux";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
+import { useNotification } from "../notifications/NotificationProvider";
 
 export default function LoginScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const { notifySuccess, notifyError } = useNotification();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -22,15 +24,12 @@ export default function LoginScreen() {
 
   const handleLogin = async () => {
     if (!email.trim() || !password) {
-      Alert.alert(
-        "Missing information",
-        "Please enter your email address and password.",
-      );
+      notifyError("Please enter your email address and password.");
       return;
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert("Invalid email", "Please enter a valid email address.");
+      notifyError("Please enter a valid email address.");
       return;
     }
 
@@ -51,6 +50,7 @@ export default function LoginScreen() {
       await saveAuthSession(session);
       dispatch(setCredentials(session));
 
+      notifySuccess("You have signed in successfully.");
       router.replace(session.user.role === "admin" ? "/admin" : "/home");
     } catch (error) {
       let message = "Unable to sign in. Please try again.";
@@ -61,7 +61,7 @@ export default function LoginScreen() {
           "Unable to connect to the server. Please try again.";
       }
 
-      Alert.alert("Sign in failed", message);
+      notifyError(message);
     } finally {
       setIsSubmitting(false);
     }
@@ -222,6 +222,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: "100%",
     maxWidth: 620,
+    alignSelf: "center",
     paddingHorizontal: 28,
     paddingTop: 10,
     paddingBottom: 12,

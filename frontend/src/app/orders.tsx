@@ -270,6 +270,7 @@ const styles = StyleSheet.create({
   container: {
     width: "100%",
     maxWidth: 1100,
+    alignSelf: "center",
     paddingHorizontal: 24,
     paddingTop: 18,
     paddingBottom: 40,

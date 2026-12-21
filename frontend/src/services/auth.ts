@@ -53,3 +53,7 @@ export const loginUser = async (
 
   return response.data;
 };
+
+export const logoutUser = async (refreshToken: string): Promise<void> => {
+  await api.post("/auth/logout", { refreshToken });
+};

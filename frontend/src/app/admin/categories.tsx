@@ -23,6 +23,8 @@ import {
 } from "../../services/categories";
 import { uploadImage } from "../../services/images";
 import { resolveImageUrl } from "../../services/imageUrl";
+import ConfirmationModal from "../../components/ConfirmationModal";
+import { useNotification } from "../../notifications/NotificationProvider";
 
 type FormState = {
   name: string;
@@ -49,6 +51,7 @@ const getErrorMessage = (error: unknown, fallback: string) => {
 
 export default function CategoryManagementScreen() {
   const router = useRouter();
+  const { notifySuccess, notifyError } = useNotification();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [form, setForm] = useState<FormState>(initialForm);
@@ -62,6 +65,14 @@ export default function CategoryManagementScreen() {
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    if (success) notifySuccess(success);
+  }, [notifySuccess, success]);
+
+  useEffect(() => {
+    if (error) notifyError(error);
+  }, [error, notifyError]);
 
   const fetchCategories = async () => {
     try {
@@ -513,7 +524,10 @@ export default function CategoryManagementScreen() {
               </Pressable>
               <Pressable
                 style={styles.deleteButton}
-                onPress={() => setDeletingCategory(category)}
+                onPress={() => {
+                  setError("");
+                  setDeletingCategory(category);
+                }}
               >
                 <Text style={styles.deleteButtonText}>DELETE</Text>
               </Pressable>
@@ -522,38 +536,21 @@ export default function CategoryManagementScreen() {
         ))
       )}
 
-      {deletingCategory ? (
-        <View style={styles.confirmationCard}>
-          <Text style={styles.confirmationTitle}>Delete category?</Text>
-          <Text style={styles.confirmationDescription}>
-            {`Are you sure you want to delete "${deletingCategory.name}"? This action cannot be undone. Categories containing menu items may not be deleted.`}
-          </Text>
-
-          <View style={styles.confirmationActions}>
-            <Pressable
-              style={styles.cancelButton}
-              onPress={() => setDeletingCategory(null)}
-              disabled={deleting}
-            >
-              <Text style={styles.cancelButtonText}>CANCEL</Text>
-            </Pressable>
-            <Pressable
-              style={[
-                styles.confirmDeleteButton,
-                deleting && styles.disabledButton,
-              ]}
-              onPress={() => void handleDelete()}
-              disabled={deleting}
-            >
-              {deleting ? (
-                <ActivityIndicator color="#FFFFFF" />
-              ) : (
-                <Text style={styles.confirmDeleteText}>DELETE CATEGORY</Text>
-              )}
-            </Pressable>
-          </View>
-        </View>
-      ) : null}
+      <ConfirmationModal
+        visible={deletingCategory !== null}
+        title="Delete category?"
+        message={
+          deletingCategory
+            ? `Are you sure you want to delete "${deletingCategory.name}"? This action cannot be undone. Categories containing menu items may not be deleted.`
+            : ""
+        }
+        confirmLabel="DELETE CATEGORY"
+        destructive
+        isLoading={deleting}
+        errorMessage={error}
+        onCancel={() => setDeletingCategory(null)}
+        onConfirm={() => void handleDelete()}
+      />
 
       <Text style={styles.footerText}>FLEURISH ADMINISTRATION</Text>
     </ScrollView>
@@ -925,60 +922,6 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     textAlign: "center",
     marginTop: 8,
-  },
-  confirmationCard: {
-    backgroundColor: "#FFFFFF",
-    borderWidth: 1,
-    borderColor: "#E8D6D2",
-    borderRadius: 12,
-    padding: 20,
-    marginTop: 12,
-  },
-  confirmationTitle: {
-    color: "#171717",
-    fontFamily: "PlayfairDisplay-Regular",
-    fontSize: 21,
-  },
-  confirmationDescription: {
-    color: "#777777",
-    fontFamily: "Montserrat-Regular",
-    fontSize: 10,
-    lineHeight: 18,
-    marginTop: 8,
-  },
-  confirmationActions: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 10,
-    marginTop: 18,
-  },
-  cancelButton: {
-    borderWidth: 1,
-    borderColor: "#E8E4DC",
-    borderRadius: 8,
-    paddingHorizontal: 17,
-    paddingVertical: 13,
-  },
-  cancelButtonText: {
-    color: "#777777",
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 9,
-    letterSpacing: 1,
-  },
-  confirmDeleteButton: {
-    backgroundColor: "#9C4038",
-    borderRadius: 8,
-    paddingHorizontal: 17,
-    paddingVertical: 13,
-    justifyContent: "center",
-    minWidth: 135,
-    alignItems: "center",
-  },
-  confirmDeleteText: {
-    color: "#FFFFFF",
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 9,
-    letterSpacing: 1,
   },
   footerText: {
     color: "#B0AAA0",
