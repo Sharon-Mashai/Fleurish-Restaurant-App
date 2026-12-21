@@ -210,7 +210,6 @@ export default function CategoryManagementScreen() {
           uri: selectedImage.uri,
           fileName: selectedImage.fileName ?? null,
           mimeType: selectedImage.mimeType ?? null,
-          file: selectedImage.file ?? null,
         });
 
         imageId = uploadResponse.data.image.id;

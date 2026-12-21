@@ -10,6 +10,8 @@ export interface MenuItem {
   isAvailable: boolean;
   isFeatured: boolean;
   displayOrder: number;
+  imageId: number | null;
+  imageUrl: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -22,6 +24,7 @@ export interface MenuItemInput {
   isAvailable?: boolean;
   isFeatured?: boolean;
   displayOrder?: number;
+  imageId?: number | null;
 }
 
 export interface MenuItemsResponse {

@@ -5,7 +5,6 @@ export interface ImageUploadInput {
   uri: string;
   fileName: string | null;
   mimeType: string | null;
-  file?: File | null;
 }
 
 export interface UploadedImage {
@@ -29,21 +28,27 @@ export const uploadImage = async (
 ): Promise<ImageUploadResponse> => {
   const formData = new FormData();
 
-  if (input.file) {
-    // Browser upload
-    formData.append(
-      "image",
-      input.file,
-      input.fileName ?? input.file.name ?? "image.jpg",
+  const fileName = input.fileName ?? "image.jpg";
+  const mimeType = input.mimeType ?? "image/jpeg";
+
+  if (process.env.EXPO_OS === "web") {
+    const imageResponse = await fetch(input.uri);
+    const imageBlob = await imageResponse.blob();
+
+    const imageFile = new File(
+      [imageBlob],
+      fileName,
+      { type: mimeType },
     );
+
+    formData.append("image", imageFile);
   } else {
-    // Native Android/iOS upload
     formData.append(
       "image",
       {
         uri: input.uri,
-        name: input.fileName ?? "image.jpg",
-        type: input.mimeType ?? "image/jpeg",
+        name: fileName,
+        type: mimeType,
       } as unknown as Blob,
     );
   }

@@ -1,7 +1,8 @@
+
 import { pool } from "../../config/database";
 
 export const getCategoryMenu = async (categoryId: number) => {
-   const categoryResult = await pool.query(
+  const categoryResult = await pool.query(
     `SELECT
        id,
        name,
@@ -16,6 +17,7 @@ export const getCategoryMenu = async (categoryId: number) => {
      WHERE is_active = TRUE
      ORDER BY display_order ASC, name ASC`,
   );
+
   const category = categoryResult.rows[0];
 
   if (!category) {
@@ -31,7 +33,12 @@ export const getCategoryMenu = async (categoryId: number) => {
        mi.price,
        mi.is_featured AS "isFeatured",
        (
-         SELECT mii.image_url
+         SELECT
+           CASE
+             WHEN mii.image_id IS NOT NULL
+               THEN '/api/images/' || mii.image_id::text
+             ELSE mii.image_url
+           END
          FROM menu_item_images mii
          WHERE mii.menu_item_id = mi.id
          ORDER BY
@@ -64,7 +71,12 @@ export const getMenuItemDetails = async (menuItemId: number) => {
        mi.is_featured AS "isFeatured",
        c.name AS "categoryName",
        (
-         SELECT mii.image_url
+         SELECT
+           CASE
+             WHEN mii.image_id IS NOT NULL
+               THEN '/api/images/' || mii.image_id::text
+             ELSE mii.image_url
+           END
          FROM menu_item_images mii
          WHERE mii.menu_item_id = mi.id
          ORDER BY

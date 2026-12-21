@@ -1,3 +1,4 @@
+
 import { z } from "zod";
 
 const menuItemFields = {
@@ -16,6 +17,7 @@ const menuItemFields = {
   isAvailable: z.boolean().optional(),
   isFeatured: z.boolean().optional(),
   displayOrder: z.number().int().min(0).optional(),
+  imageId: z.number().int().positive().nullable().optional(),
 };
 
 export const createMenuItemSchema = z.object({
@@ -32,6 +34,7 @@ export const updateMenuItemSchema = z.object({
       isAvailable: menuItemFields.isAvailable,
       isFeatured: menuItemFields.isFeatured,
       displayOrder: menuItemFields.displayOrder,
+      imageId: menuItemFields.imageId,
     })
     .refine(
       (data) => Object.values(data).some((value) => value !== undefined),

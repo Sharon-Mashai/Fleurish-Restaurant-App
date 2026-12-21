@@ -17,6 +17,8 @@ export interface RestaurantDetails {
   longitude: number | null;
   logoUrl: string | null;
   coverImageUrl: string | null;
+  logoImageId: number | null;
+  coverImageId: number | null;
   openingHours: Record<string, unknown>;
   deliveryFee: string;
   minimumOrderAmount: string;
@@ -40,6 +42,8 @@ export interface RestaurantDetailsInput {
   longitude?: number | null;
   logoUrl?: string | null;
   coverImageUrl?: string | null;
+  logoImageId?: number | null;
+  coverImageId?: number | null;
   openingHours?: Record<string, unknown>;
   deliveryFee?: string;
   minimumOrderAmount?: string;

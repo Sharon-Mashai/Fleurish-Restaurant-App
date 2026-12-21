@@ -357,6 +357,7 @@ export default function AdminDashboardScreen() {
         <Text style={styles.sectionSubtitle}>
           Review customer orders and payment information.
         </Text>
+          
 
         <Pressable
           accessibilityRole="button"
@@ -372,6 +373,31 @@ export default function AdminDashboardScreen() {
             </Text>
             <Text style={styles.managementButtonSubtitle}>
               View customer orders and details
+            </Text>
+          </View>
+          <Text style={styles.managementArrow}>{"→"}</Text>
+        </Pressable>
+      </View>
+          <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Restaurant management</Text>
+        <Text style={styles.sectionSubtitle}>
+          Manage your restaurant information and appearance.
+        </Text>
+
+        <Pressable
+          accessibilityRole="button"
+          style={({ pressed }) => [
+            styles.managementButton,
+            pressed && styles.managementButtonPressed,
+          ]}
+          onPress={() => router.push("/admin/restaurant")}
+        >
+          <View>
+            <Text style={styles.managementButtonTitle}>
+              Restaurant Management
+            </Text>
+            <Text style={styles.managementButtonSubtitle}>
+              Manage restaurant details, logo and cover image
             </Text>
           </View>
           <Text style={styles.managementArrow}>{"→"}</Text>

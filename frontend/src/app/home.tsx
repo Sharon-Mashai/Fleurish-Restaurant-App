@@ -127,9 +127,25 @@ export default function HomeScreen() {
       >
         <View style={styles.container}>
           <View style={styles.header}>
-            <View>
-              <Text style={styles.brandName}>FLEURISH</Text>
-              <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
+                      <View style={styles.brandIdentity}>
+              {restaurant?.logoUrl ? (
+                <Image
+                  source={{
+                    uri:
+                      resolveImageUrl(restaurant.logoUrl) ??
+                      restaurant.logoUrl,
+                  }}
+                  style={styles.headerLogo}
+                  resizeMode="contain"
+                />
+              ) : null}
+
+              <View>
+                <Text style={styles.brandName}>FLEURISH</Text>
+                <Text style={styles.brandCaption}>
+                  RESTAURANT & DINING
+                </Text>
+              </View>
             </View>
 
             <View style={styles.headerActions}>
@@ -175,7 +191,7 @@ export default function HomeScreen() {
                 <Image
                   source={{ uri: resolveImageUrl(restaurant.coverImageUrl) ?? restaurant.coverImageUrl }}
                   style={styles.restaurantImage}
-                  resizeMode="cover"
+                  resizeMode="contain"
                 />
               ) : (
                 <View style={styles.restaurantPlaceholder}>
@@ -186,9 +202,14 @@ export default function HomeScreen() {
                 </View>
               )}
 
-              <View style={styles.restaurantDetails}>
-                <Text style={styles.eyebrow}>WELCOME TO</Text>
-                <Text style={styles.restaurantName}>{restaurant.name}</Text>
+               <View style={styles.restaurantDetails}>
+             <View>
+  <Text style={styles.eyebrow}>WELCOME TO</Text>
+  <Text style={styles.restaurantName}>FLEURISH</Text>
+  <Text style={styles.restaurantBrandCaption}>
+    RESTAURANT & DINING
+  </Text>
+</View>
 
                 {restaurant.description ? (
                   <Text style={styles.restaurantDescription}>
@@ -380,37 +401,52 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
   },
-  container: {
-    width: "100%",
-    maxWidth: 1100,
-    paddingHorizontal: 28,
-    paddingTop: 22,
-    paddingBottom: 40,
-  },
+ container: {
+  width: "100%",
+  maxWidth: 900,
+  alignSelf: "center",
+  paddingHorizontal: 28,
+  paddingTop: 22,
+  paddingBottom: 40,
+},
   header: {
     minHeight: 64,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 38,
+    marginHorizontal: -18,
   },
-  brandName: {
-    fontFamily: "PlayfairDisplay-SemiBold",
-    fontSize: 27,
-    letterSpacing: 5,
-    color: "#171717",
-  },
-  brandCaption: {
-    fontFamily: "Montserrat-Medium",
-    fontSize: 8,
-    letterSpacing: 2.2,
-    color: "#929292",
-    marginTop: 4,
-  },
+brandIdentity: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 0,
+  flexShrink: 0,
+},
+headerLogo: {
+  width: 85,
+  height: 85,
+  borderRadius: 6,
+  backgroundColor: "#FAF9F6",
+},
+brandName: {
+  fontFamily: "PlayfairDisplay-SemiBold",
+  fontSize: 32,
+  letterSpacing: 5,
+  color: "#171717",
+},
+brandCaption: {
+  fontFamily: "Montserrat-Medium",
+  fontSize: 10,
+  letterSpacing: 2.4,
+  color: "#929292",
+  marginTop: 5,
+},
   headerActions: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+    marginRight: 23,
   },
   cartButton: {
     height: 42,
@@ -467,17 +503,17 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     marginBottom: 42,
   },
-  restaurantImage: {
-    width: "100%",
-    height: 210,
-    backgroundColor: "#E9E0D2",
-  },
-  restaurantPlaceholder: {
-    height: 210,
-    backgroundColor: "#343A31",
-    alignItems: "center",
-    justifyContent: "center",
-  },
+restaurantImage: {
+  width: "100%",
+  aspectRatio: 16 / 7,
+  backgroundColor: "#E9E0D2",
+},
+restaurantPlaceholder: {
+  aspectRatio: 16 / 7,
+  backgroundColor: "#343A31",
+  alignItems: "center",
+  justifyContent: "center",
+},
   placeholderBrand: {
     fontFamily: "PlayfairDisplay-SemiBold",
     fontSize: 29,
@@ -491,14 +527,33 @@ const styles = StyleSheet.create({
     color: "#D9D5C9",
     marginTop: 9,
   },
-  restaurantDetails: {
-    padding: 22,
-  },
+restaurantDetails: {
+  paddingVertical: 22,
+  paddingHorizontal: 0,
+},
+restaurantIdentity: {
+  flexDirection: "row",
+  alignItems: "center",
+  gap: 16,
+},
+restaurantLogo: {
+  width: 64,
+  height: 64,
+  borderRadius: 8,
+  backgroundColor: "#FAF9F6",
+},
   restaurantName: {
     fontFamily: "PlayfairDisplay-Regular",
     fontSize: 27,
     color: "#171717",
   },
+  restaurantBrandCaption: {
+  fontFamily: "Montserrat-Medium",
+  fontSize: 8,
+  letterSpacing: 2,
+  color: "#929292",
+  marginTop: 5,
+},
   restaurantDescription: {
     fontFamily: "Montserrat-Regular",
     fontSize: 11,

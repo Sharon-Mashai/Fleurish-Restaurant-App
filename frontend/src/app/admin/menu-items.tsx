@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -10,6 +11,7 @@ import {
   TextInput,
   View,
 } from "react-native";
+import * as ImagePicker from "expo-image-picker";
 import { useRouter } from "expo-router";
 import { AxiosError } from "axios";
 import {
@@ -24,6 +26,8 @@ import {
   getMenuItems,
   updateMenuItem,
 } from "../../services/menuItems";
+import { uploadImage } from "../../services/images";
+import { resolveImageUrl } from "../../services/imageUrl";
 
 type FormState = {
   categoryId: string;
@@ -58,6 +62,8 @@ export default function MenuItemManagementScreen() {
   const [form, setForm] = useState<FormState>(initialForm);
   const [editingItem, setEditingItem] = useState<MenuItem | null>(null);
   const [deletingItem, setDeletingItem] = useState<MenuItem | null>(null);
+  const [selectedImage, setSelectedImage] =
+    useState<ImagePicker.ImagePickerAsset | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showCategoryOptions, setShowCategoryOptions] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -139,6 +145,7 @@ export default function MenuItemManagementScreen() {
 
   const openCreateForm = () => {
     setEditingItem(null);
+    setSelectedImage(null);
     setForm({
       ...initialForm,
       categoryId: categories.find((category) => category.isActive)
@@ -153,6 +160,7 @@ export default function MenuItemManagementScreen() {
 
   const openEditForm = (item: MenuItem) => {
     setEditingItem(item);
+    setSelectedImage(null);
     setForm({
       categoryId: String(item.categoryId),
       name: item.name,
@@ -171,9 +179,34 @@ export default function MenuItemManagementScreen() {
   const closeForm = () => {
     setShowForm(false);
     setEditingItem(null);
+    setSelectedImage(null);
     setForm(initialForm);
     setShowCategoryOptions(false);
     setError("");
+  };
+
+  const handlePickImage = async () => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets.length > 0) {
+        setSelectedImage(result.assets[0]);
+        setError("");
+        setSuccess("");
+      }
+    } catch (err) {
+      setError(
+        getErrorMessage(
+          err,
+          "Unable to select an image. Please try again.",
+        ),
+      );
+    }
   };
 
   const handleSave = async () => {
@@ -204,19 +237,32 @@ export default function MenuItemManagementScreen() {
       return;
     }
 
-    const data: MenuItemInput = {
-      categoryId: Number(form.categoryId),
-      name: form.name.trim(),
-      description: form.description.trim() || null,
-      price,
-      isAvailable: form.isAvailable,
-      isFeatured: form.isFeatured,
-      displayOrder,
-    };
-
     setSaving(true);
 
     try {
+      let imageId: number | undefined;
+
+      if (selectedImage) {
+        const uploadResponse = await uploadImage({
+          uri: selectedImage.uri,
+          fileName: selectedImage.fileName ?? null,
+          mimeType: selectedImage.mimeType ?? null,
+        });
+
+        imageId = uploadResponse.data.image.id;
+      }
+
+      const data: MenuItemInput = {
+        categoryId: Number(form.categoryId),
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        price,
+        isAvailable: form.isAvailable,
+        isFeatured: form.isFeatured,
+        displayOrder,
+        ...(imageId !== undefined ? { imageId } : {}),
+      };
+
       if (editingItem) {
         await updateMenuItem(editingItem.id, data);
         setSuccess("Menu item updated successfully.");
@@ -306,6 +352,12 @@ export default function MenuItemManagementScreen() {
       </View>
     );
   }
+
+  const existingImageUrl = editingItem
+    ? resolveImageUrl(editingItem.imageUrl)
+    : null;
+
+  const imagePreviewUri = selectedImage?.uri || existingImageUrl;
 
   return (
     <ScrollView
@@ -448,6 +500,40 @@ export default function MenuItemManagementScreen() {
             placeholder: "0",
           })}
 
+          <View style={styles.imageField}>
+            <Text style={styles.label}>Menu item image</Text>
+
+            {imagePreviewUri ? (
+              <Image
+                source={{ uri: imagePreviewUri }}
+                style={styles.imagePreview}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Text style={styles.imagePlaceholderText}>
+                  No image selected
+                </Text>
+              </View>
+            )}
+
+            <Pressable
+              style={styles.imagePickerButton}
+              onPress={() => void handlePickImage()}
+              disabled={saving}
+            >
+              <Text style={styles.imagePickerButtonText}>
+                {selectedImage || editingItem?.imageUrl
+                  ? "CHANGE IMAGE"
+                  : "CHOOSE IMAGE"}
+              </Text>
+            </Pressable>
+
+            <Text style={styles.imageHint}>
+              Select a JPEG, PNG or WebP image. Maximum file size: 5 MB.
+            </Text>
+          </View>
+
           <View style={styles.switchRow}>
             <View style={styles.switchTextContainer}>
               <Text style={styles.switchTitle}>Available</Text>
@@ -498,7 +584,7 @@ export default function MenuItemManagementScreen() {
         <View>
           <Text style={styles.sectionTitle}>All menu items</Text>
           <Text style={styles.sectionSubtitle}>
-           {"Manage your restaurant's dishes."}
+            {"Manage your restaurant's dishes."}
           </Text>
         </View>
         <Pressable onPress={() => void fetchData()}>
@@ -831,6 +917,51 @@ const styles = StyleSheet.create({
   selectedCategoryText: {
     color: "#171717",
     fontFamily: "Montserrat-SemiBold",
+  },
+  imageField: {
+    marginBottom: 22,
+  },
+  imagePreview: {
+    width: "100%",
+    height: 190,
+    borderRadius: 9,
+    backgroundColor: "#F3F0E9",
+    marginBottom: 12,
+  },
+  imagePlaceholder: {
+    width: "100%",
+    height: 150,
+    borderRadius: 9,
+    backgroundColor: "#F3F0E9",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  imagePlaceholderText: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+  },
+  imagePickerButton: {
+    borderWidth: 1,
+    borderColor: "#E8E4DC",
+    borderRadius: 8,
+    minHeight: 44,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  imagePickerButtonText: {
+    color: "#171717",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  imageHint: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 9,
+    lineHeight: 15,
+    marginTop: 8,
   },
   switchRow: {
     flexDirection: "row",

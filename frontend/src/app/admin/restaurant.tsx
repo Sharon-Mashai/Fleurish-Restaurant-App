@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,12 +13,15 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { AxiosError } from "axios";
+import * as ImagePicker from "expo-image-picker";
 import {
   createRestaurantDetails,
   getRestaurantDetails,
   RestaurantDetailsInput,
   updateRestaurantDetails,
 } from "../../services/restaurant";
+import { uploadImage } from "../../services/images";
+import { resolveImageUrl } from "../../services/imageUrl";
 
 type FormState = {
   name: string;
@@ -76,6 +80,10 @@ export default function RestaurantManagementScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  const [selectedLogo, setSelectedLogo] =
+    useState<ImagePicker.ImagePickerAsset | null>(null);
+  const [selectedCover, setSelectedCover] =
+    useState<ImagePicker.ImagePickerAsset | null>(null);
 
   useEffect(() => {
     let isActive = true;
@@ -155,6 +163,89 @@ export default function RestaurantManagementScreen() {
     setSuccess("");
   };
 
+  const pickImage = async (type: "logo" | "cover") => {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: type === "logo" ? [1, 1] : [16, 9],
+        quality: 0.8,
+      });
+
+      if (result.canceled || !result.assets[0]) {
+        return;
+      }
+
+      if (type === "logo") {
+        setSelectedLogo(result.assets[0]);
+      } else {
+        setSelectedCover(result.assets[0]);
+      }
+
+      setError("");
+      setSuccess("");
+    } catch {
+      setError("Unable to select the image. Please try again.");
+    }
+  };
+
+  const renderImageUpload = (
+    label: string,
+    selectedImage: ImagePicker.ImagePickerAsset | null,
+    existingImageUrl: string,
+    onPick: () => void,
+    aspectRatio: number,
+  ) => {
+    const imageUri =
+      selectedImage?.uri ||
+      resolveImageUrl(existingImageUrl);
+
+    return (
+      <View style={styles.imageUploadField}>
+        <Text style={styles.label}>{label}</Text>
+
+        {imageUri ? (
+          <Image
+            source={{ uri: imageUri }}
+            style={[
+              styles.imagePreview,
+              { aspectRatio },
+            ]}
+            resizeMode="cover"
+          />
+        ) : (
+          <View
+            style={[
+              styles.imagePlaceholder,
+              { aspectRatio },
+            ]}
+          >
+            <Text style={styles.imagePlaceholderText}>
+              No image selected
+            </Text>
+          </View>
+        )}
+
+        <Pressable
+          style={styles.imageButton}
+          onPress={onPick}
+        >
+          <Text style={styles.imageButtonText}>
+            {selectedImage || existingImageUrl
+              ? "CHANGE IMAGE"
+              : "CHOOSE IMAGE"}
+          </Text>
+        </Pressable>
+
+        {selectedImage ? (
+          <Text style={styles.selectedImageText}>
+            New image selected. Save your changes to upload it.
+          </Text>
+        ) : null}
+      </View>
+    );
+  };
+
   const handleSave = async () => {
     setError("");
     setSuccess("");
@@ -222,38 +313,75 @@ export default function RestaurantManagementScreen() {
       return;
     }
 
-    const data: RestaurantDetailsInput = {
-      name: form.name.trim(),
-      description: form.description.trim() || null,
-      contactEmail: email || null,
-      contactNumber: form.contactNumber.trim() || null,
-      streetAddress: form.streetAddress.trim() || null,
-      suburb: form.suburb.trim() || null,
-      city: form.city.trim() || null,
-      province: form.province.trim() || null,
-      postalCode: form.postalCode.trim() || null,
-      country: form.country.trim() || "South Africa",
-      latitude,
-      longitude,
-      logoUrl: form.logoUrl.trim() || null,
-      coverImageUrl: form.coverImageUrl.trim() || null,
-      openingHours,
-      deliveryFee: form.deliveryFee,
-      minimumOrderAmount: form.minimumOrderAmount,
-      isActive: form.isActive,
-    };
-
     setSaving(true);
 
     try {
-      if (restaurantExists) {
-        await updateRestaurantDetails(data);
-        setSuccess("Restaurant details updated successfully.");
-      } else {
-        await createRestaurantDetails(data);
-        setRestaurantExists(true);
-        setSuccess("Restaurant profile created successfully.");
+      let logoImageId: number | undefined;
+      let coverImageId: number | undefined;
+
+      if (selectedLogo) {
+        const response = await uploadImage({
+          uri: selectedLogo.uri,
+          fileName: selectedLogo.fileName ?? null,
+          mimeType: selectedLogo.mimeType ?? null,
+        });
+
+        logoImageId = response.data.image.id;
       }
+
+      if (selectedCover) {
+        const response = await uploadImage({
+          uri: selectedCover.uri,
+          fileName: selectedCover.fileName ?? null,
+          mimeType: selectedCover.mimeType ?? null,
+        });
+
+        coverImageId = response.data.image.id;
+      }
+
+      const data: RestaurantDetailsInput = {
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        contactEmail: email || null,
+        contactNumber: form.contactNumber.trim() || null,
+        streetAddress: form.streetAddress.trim() || null,
+        suburb: form.suburb.trim() || null,
+        city: form.city.trim() || null,
+        province: form.province.trim() || null,
+        postalCode: form.postalCode.trim() || null,
+        country: form.country.trim() || "South Africa",
+        latitude,
+        longitude,
+        logoUrl: form.logoUrl.trim() || null,
+        coverImageUrl: form.coverImageUrl.trim() || null,
+        openingHours,
+        deliveryFee: form.deliveryFee,
+        minimumOrderAmount: form.minimumOrderAmount,
+        isActive: form.isActive,
+        ...(logoImageId !== undefined ? { logoImageId } : {}),
+        ...(coverImageId !== undefined ? { coverImageId } : {}),
+      };
+
+      const response = restaurantExists
+        ? await updateRestaurantDetails(data)
+        : await createRestaurantDetails(data);
+
+      const restaurant = response.data.restaurant;
+
+      setRestaurantExists(true);
+      setForm((current) => ({
+        ...current,
+        logoUrl: restaurant.logoUrl || "",
+        coverImageUrl: restaurant.coverImageUrl || "",
+      }));
+      setSelectedLogo(null);
+      setSelectedCover(null);
+
+      setSuccess(
+        restaurantExists
+          ? "Restaurant details updated successfully."
+          : "Restaurant profile created successfully.",
+      );
     } catch (err) {
       setError(
         getErrorMessage(
@@ -383,9 +511,27 @@ export default function RestaurantManagementScreen() {
           multiline: true,
           placeholder: "Describe your restaurant",
         })}
+
+        {renderImageUpload(
+          "Restaurant logo",
+          selectedLogo,
+          form.logoUrl,
+          () => void pickImage("logo"),
+          1,
+        )}
+
         {renderField("Logo image URL", "logoUrl", {
           keyboardType: "url",
         })}
+
+        {renderImageUpload(
+          "Restaurant cover image",
+          selectedCover,
+          form.coverImageUrl,
+          () => void pickImage("cover"),
+          16 / 9,
+        )}
+
         {renderField("Cover image URL", "coverImageUrl", {
           keyboardType: "url",
         })}
@@ -627,6 +773,48 @@ const styles = StyleSheet.create({
     minHeight: 105,
     paddingTop: 14,
   },
+  imageUploadField: {
+    marginBottom: 20,
+  },
+  imagePreview: {
+    width: "100%",
+    borderRadius: 9,
+    backgroundColor: "#E9E0D2",
+  },
+  imagePlaceholder: {
+    width: "100%",
+    borderRadius: 9,
+    backgroundColor: "#F0EDE7",
+    borderWidth: 1,
+    borderColor: "#E8E4DC",
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  imagePlaceholderText: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 11,
+  },
+  imageButton: {
+    alignSelf: "flex-start",
+    backgroundColor: "#171717",
+    paddingHorizontal: 17,
+    paddingVertical: 12,
+    borderRadius: 7,
+    marginTop: 11,
+  },
+  imageButtonText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 0.8,
+  },
+  selectedImageText: {
+    color: "#54775B",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+    marginTop: 8,
+  },
   saveButton: {
     backgroundColor: "#171717",
     borderRadius: 9,
@@ -654,3 +842,4 @@ const styles = StyleSheet.create({
     marginTop: 30,
   },
 });
+

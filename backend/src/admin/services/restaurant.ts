@@ -16,6 +16,8 @@ export interface RestaurantDetailsInput {
   longitude?: number | null;
   logoUrl?: string | null;
   coverImageUrl?: string | null;
+  logoImageId?: number | null;
+  coverImageId?: number | null;
   openingHours?: Record<string, unknown>;
   deliveryFee?: string;
   minimumOrderAmount?: string;
@@ -36,8 +38,18 @@ const restaurantFields = `
   country,
   latitude,
   longitude,
-  logo_url AS "logoUrl",
-  cover_image_url AS "coverImageUrl",
+  CASE
+    WHEN logo_image_id IS NOT NULL
+      THEN '/api/images/' || logo_image_id::text
+    ELSE logo_url
+  END AS "logoUrl",
+  CASE
+    WHEN cover_image_id IS NOT NULL
+      THEN '/api/images/' || cover_image_id::text
+    ELSE cover_image_url
+  END AS "coverImageUrl",
+  logo_image_id AS "logoImageId",
+  cover_image_id AS "coverImageId",
   opening_hours AS "openingHours",
   delivery_fee AS "deliveryFee",
   minimum_order_amount AS "minimumOrderAmount",
@@ -75,14 +87,16 @@ export const createRestaurantDetails = async (
        longitude,
        logo_url,
        cover_image_url,
+       logo_image_id,
+       cover_image_id,
        opening_hours,
        delivery_fee,
        minimum_order_amount,
        is_active
      )
      VALUES (
-       $1, $2, $3, $4, $5, $6, $7, $8, $9,
-       $10, $11, $12, $13, $14, $15, $16, $17, $18
+       $1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
+       $11, $12, $13, $14, $15, $16, $17, $18, $19, $20
      )
      RETURNING ${restaurantFields}`,
     [
@@ -100,6 +114,8 @@ export const createRestaurantDetails = async (
       input.longitude ?? null,
       input.logoUrl ?? null,
       input.coverImageUrl ?? null,
+      input.logoImageId ?? null,
+      input.coverImageId ?? null,
       JSON.stringify(input.openingHours ?? {}),
       input.deliveryFee ?? "0",
       input.minimumOrderAmount ?? "0",
@@ -128,6 +144,8 @@ export const updateRestaurantDetails = async (
     longitude: "longitude",
     logoUrl: "logo_url",
     coverImageUrl: "cover_image_url",
+    logoImageId: "logo_image_id",
+    coverImageId: "cover_image_id",
     openingHours: "opening_hours",
     deliveryFee: "delivery_fee",
     minimumOrderAmount: "minimum_order_amount",

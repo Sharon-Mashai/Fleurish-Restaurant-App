@@ -7,8 +7,16 @@ export const getCustomerDiscovery = async () => {
        id,
        name,
        description,
-       logo_url AS "logoUrl",
-       cover_image_url AS "coverImageUrl",
+       CASE
+         WHEN logo_image_id IS NOT NULL
+           THEN '/api/images/' || logo_image_id::text
+         ELSE logo_url
+       END AS "logoUrl",
+       CASE
+         WHEN cover_image_id IS NOT NULL
+           THEN '/api/images/' || cover_image_id::text
+         ELSE cover_image_url
+       END AS "coverImageUrl",
        delivery_fee AS "deliveryFee",
        minimum_order_amount AS "minimumOrderAmount",
        opening_hours AS "openingHours",
