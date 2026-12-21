@@ -1,20 +1,9 @@
 
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Image,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View,} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import {
-  getCategoryMenu,
-  type CategoryMenuResponse,
-} from "../../services/menu";
+import { getCategoryMenu, type CategoryMenuResponse,} from "../../services/menu";
+import { resolveImageUrl } from "../../services/imageUrl";
 
 export default function CategoryMenuScreen() {
   const router = useRouter();
@@ -163,7 +152,7 @@ export default function CategoryMenuScreen() {
 >
                     {item.imageUrl ? (
                       <Image
-                        source={{ uri: item.imageUrl }}
+                       source={{ uri: resolveImageUrl(item.imageUrl) ?? item.imageUrl }}
                         style={styles.dishImage}
                         resizeMode="cover"
                       />
