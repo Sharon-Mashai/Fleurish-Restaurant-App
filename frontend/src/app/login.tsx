@@ -8,6 +8,8 @@ import { loginUser } from "../services/auth";
 import { saveAuthSession } from "../services/authStorage";
 import { setCredentials } from "../redux/slices/authSlice";
 import { useAppDispatch } from "../hooks/redux";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -82,7 +84,15 @@ export default function LoginScreen() {
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.backText}>← BACK</Text>
+                <View style={styles.backButtonContent}>
+                  <HugeiconsIcon
+                    icon={ArrowLeft01Icon}
+                    size={16}
+                    color="#343A31"
+                    strokeWidth={2}
+                  />
+                  <Text style={styles.backText}>BACK</Text>
+                </View>
               </Pressable>
 
               <View style={styles.brandContainer}>
@@ -226,6 +236,11 @@ const styles = StyleSheet.create({
   backButton: {
     paddingVertical: 10,
     minWidth: 65,
+  },
+  backButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   backText: {
     fontFamily: "Montserrat-Medium",

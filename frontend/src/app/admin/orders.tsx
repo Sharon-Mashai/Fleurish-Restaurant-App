@@ -17,6 +17,8 @@ import {
   getAdminOrderById,
   getAdminOrders,
 } from "../../services/adminOrders";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
 const orderStatuses: (AdminOrderStatus | "all")[] = [
   "all",
@@ -261,9 +263,19 @@ const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
           </View>
         </View>
 
-        <Text style={styles.viewDetails}>
-          {selectedOrder?.id === order.id ? "Selected" : "View details →"}
-        </Text>
+        {selectedOrder?.id === order.id ? (
+          <Text style={styles.viewDetails}>Selected</Text>
+        ) : (
+          <View style={styles.viewDetailsRow}>
+            <Text style={styles.viewDetails}>View details</Text>
+            <HugeiconsIcon
+              icon={ArrowRight01Icon}
+              size={14}
+              color="#343A31"
+              strokeWidth={2}
+            />
+          </View>
+        )}
       </View>
 
       <Text style={styles.itemCount}>
@@ -432,7 +444,15 @@ const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
           style={styles.backButton}
           onPress={() => router.replace("/admin")}
         >
-          <Text style={styles.backButtonText}>{"←"} Dashboard</Text>
+          <View style={styles.backButtonContent}>
+            <HugeiconsIcon
+              icon={ArrowLeft01Icon}
+              size={16}
+              color="#171717"
+              strokeWidth={2}
+            />
+            <Text style={styles.backButtonText}>Dashboard</Text>
+          </View>
         </Pressable>
 
         <Text style={styles.eyebrow}>FLEURISH ADMINISTRATION</Text>
@@ -540,6 +560,11 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 30,
+  },
+  backButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   backButtonText: {
     color: "#171717",
@@ -721,6 +746,11 @@ const styles = StyleSheet.create({
     color: "#171717",
     fontFamily: "Montserrat-SemiBold",
     fontSize: 9,
+  },
+  viewDetailsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
   },
   itemCount: {
     color: "#929292",

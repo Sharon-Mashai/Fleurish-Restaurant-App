@@ -7,6 +7,8 @@ import { setCart } from "../../redux/slices/cartSlice";
 import { addToCart } from "../../services/cart";
 import { getFoodDetails, type FoodDetailsResponse,} from "../../services/food";
 import { resolveImageUrl } from "../../services/imageUrl";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 export default function FoodDetailsScreen() {
   const router = useRouter();
@@ -113,7 +115,12 @@ export default function FoodDetailsScreen() {
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.backArrow}>{"‹"}</Text>
+          <HugeiconsIcon
+            icon={ArrowLeft01Icon}
+            size={18}
+            color="#343A31"
+            strokeWidth={2}
+          />
           <Text style={styles.backText}>BACK TO MENU</Text>
         </Pressable>
 

@@ -13,6 +13,8 @@ import * as Linking from "expo-linking";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useFocusEffect, useRouter } from "expo-router";
 import * as WebBrowser from "expo-web-browser";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { getCart, CartData } from "../services/cart";
 import { getCustomerAddresses, CustomerAddress } from "../services/address";
 import { initializeCheckout } from "../services/checkout";
@@ -175,7 +177,12 @@ export default function CheckoutScreen() {
               onPress={() => router.back()}
               style={styles.backButton}
             >
-              <Text style={styles.backArrow}>{"‹"}</Text>
+              <HugeiconsIcon
+                icon={ArrowLeft01Icon}
+                size={18}
+                color="#343A31"
+                strokeWidth={2}
+              />
               <Text style={styles.backText}>BACK TO CART</Text>
             </Pressable>
             <Text style={styles.brandName}>FLEURISH</Text>

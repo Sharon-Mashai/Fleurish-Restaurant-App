@@ -13,6 +13,8 @@ import {
   getCustomerOrders,
   type CustomerOrder,
 } from "../services/orders";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -96,7 +98,12 @@ export default function OrdersScreen() {
               onPress={() => router.back()}
               style={styles.backButton}
             >
-              <Text style={styles.backArrow}>{"‹"}</Text>
+              <HugeiconsIcon
+                icon={ArrowLeft01Icon}
+                size={18}
+                color="#343A31"
+                strokeWidth={2}
+              />
               <Text style={styles.backText}>MY ACCOUNT</Text>
             </Pressable>
 
@@ -226,9 +233,17 @@ export default function OrdersScreen() {
                       <Text style={styles.total}>
                         {formatPrice(order.total)}
                       </Text>
-                      <Text style={styles.viewDetails}>
-                        VIEW DETAILS {"›"}
-                      </Text>
+                      <View style={styles.viewDetails}>
+                        <View style={styles.detailsLinkContent}>
+                          <Text style={styles.detailsLinkText}>VIEW DETAILS</Text>
+                          <HugeiconsIcon
+                            icon={ArrowRight01Icon}
+                            size={14}
+                            color="#343A31"
+                            strokeWidth={2}
+                          />
+                        </View>
+                      </View>
                     </View>
                   </View>
                 </Pressable>
@@ -269,6 +284,17 @@ const styles = StyleSheet.create({
   backButton: {
     flexDirection: "row",
     alignItems: "center",
+  },
+  detailsLinkContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+  },
+  detailsLinkText: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 8,
+    letterSpacing: 0.5,
+    color: "#343A31",
   },
   backArrow: {
     fontSize: 27,

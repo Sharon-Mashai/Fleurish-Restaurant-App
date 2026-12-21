@@ -7,6 +7,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppDispatch } from "../hooks/redux";
 import { setCredentials } from "../redux/slices/authSlice";
 import { saveAuthSession } from "../services/authStorage";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 export default function RegisterScreen() {
   const router = useRouter();
@@ -122,7 +124,15 @@ router.replace("/home");
                   pressed && styles.pressed,
                 ]}
               >
-                <Text style={styles.backText}>← Back</Text>
+                <View style={styles.backButtonContent}>
+                  <HugeiconsIcon
+                    icon={ArrowLeft01Icon}
+                    size={16}
+                    color="#343A31"
+                    strokeWidth={2}
+                  />
+                  <Text style={styles.backText}>Back</Text>
+                </View>
               </Pressable>
             </View>
 
@@ -307,6 +317,11 @@ const styles = StyleSheet.create({
   backButton: {
     paddingVertical: 10,
     minWidth: 65,
+  },
+  backButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   backText: {
     fontFamily: "Montserrat-Medium",

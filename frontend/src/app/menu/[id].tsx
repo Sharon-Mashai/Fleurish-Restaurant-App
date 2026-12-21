@@ -4,6 +4,8 @@ import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleShe
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { getCategoryMenu, type CategoryMenuResponse,} from "../../services/menu";
 import { resolveImageUrl } from "../../services/imageUrl";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 export default function CategoryMenuScreen() {
   const router = useRouter();
@@ -82,7 +84,12 @@ export default function CategoryMenuScreen() {
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.backArrow}>{"‹"}</Text>
+          <HugeiconsIcon
+            icon={ArrowLeft01Icon}
+            size={18}
+            color="#343A31"
+            strokeWidth={2}
+          />
           <Text style={styles.backText}>BACK</Text>
         </Pressable>
 

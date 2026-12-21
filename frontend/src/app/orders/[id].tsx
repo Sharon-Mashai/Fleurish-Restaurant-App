@@ -14,6 +14,8 @@ import {
   CustomerOrderDetails,
   getCustomerOrderById,
 } from "../../services/orders";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 const formatCurrency = (value: number | string) =>
   `R${Number(value).toFixed(2)}`;
@@ -183,7 +185,15 @@ export default function OrderDetailsScreen() {
       showsVerticalScrollIndicator={false}
     >
       <Pressable onPress={() => router.back()} style={styles.backButton}>
-        <Text style={styles.backText}>‹  MY ORDERS</Text>
+        <View style={styles.backButtonContent}>
+          <HugeiconsIcon
+            icon={ArrowLeft01Icon}
+            size={16}
+            color="#343A31"
+            strokeWidth={2}
+          />
+          <Text style={styles.backText}>MY ORDERS</Text>
+        </View>
       </Pressable>
 
       <Text style={styles.eyebrow}>ORDER SUMMARY</Text>
@@ -377,6 +387,11 @@ const styles = StyleSheet.create({
   backButton: {
     alignSelf: "flex-start",
     marginBottom: 34,
+  },
+  backButtonContent: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
   backText: {
     color: "#777777",

@@ -12,6 +12,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import {
   getCustomerProfile,
   updateCustomerProfile,
@@ -299,7 +301,12 @@ export default function ProfileScreen() {
               View your order history and payment details.
             </Text>
           </View>
-          <Text style={styles.ordersLinkArrow}>{"›"}</Text>
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={18}
+            color="#343A31"
+            strokeWidth={2}
+          />
         </Pressable>
 
         <AddressSection />

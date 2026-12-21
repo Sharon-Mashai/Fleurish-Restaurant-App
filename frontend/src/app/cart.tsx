@@ -7,6 +7,8 @@ import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import { setCart } from "../redux/slices/cartSlice";
 import { clearCart, getCart, removeCartItem, updateCartItem,} from "../services/cart";
 import { resolveImageUrl } from "../services/imageUrl";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -205,7 +207,12 @@ export default function CartScreen() {
               onPress={() => router.back()}
               style={styles.backButton}
             >
-              <Text style={styles.backArrow}>{"‹"}</Text>
+              <HugeiconsIcon
+                icon={ArrowLeft01Icon}
+                size={18}
+                color="#343A31"
+                strokeWidth={2}
+              />
               <Text style={styles.backText}>CONTINUE BROWSING</Text>
             </Pressable>
 

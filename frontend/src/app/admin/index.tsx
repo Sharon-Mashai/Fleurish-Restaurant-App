@@ -4,6 +4,8 @@ import { useRouter } from "expo-router";
 import { AxiosError } from "axios";
 import { useAppSelector } from "../../hooks/redux";
 import { DashboardAnalytics, getDashboardAnalytics,} from "../../services/admin";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 
 const formatCurrency = (value: number | string) =>
   `R${Number(value).toLocaleString("en-ZA", {
@@ -330,7 +332,12 @@ export default function AdminDashboardScreen() {
       Add, edit and manage food categories
     </Text>
   </View>
-  <Text style={styles.managementArrow}>{"→"}</Text>
+  <HugeiconsIcon
+    icon={ArrowRight01Icon}
+    size={18}
+    color="#171717"
+    strokeWidth={2}
+  />
 </Pressable>
         <Pressable
           accessibilityRole="button"
@@ -348,7 +355,12 @@ export default function AdminDashboardScreen() {
               Add, edit and remove dishes
             </Text>
           </View>
-          <Text style={styles.managementArrow}>{"→"}</Text>
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={18}
+            color="#171717"
+            strokeWidth={2}
+          />
         </Pressable>
       </View>
 
@@ -375,7 +387,12 @@ export default function AdminDashboardScreen() {
               View customer orders and details
             </Text>
           </View>
-          <Text style={styles.managementArrow}>{"→"}</Text>
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={18}
+            color="#171717"
+            strokeWidth={2}
+          />
         </Pressable>
       </View>
           <View style={styles.section}>
@@ -400,7 +417,12 @@ export default function AdminDashboardScreen() {
               Manage restaurant details, logo and cover image
             </Text>
           </View>
-          <Text style={styles.managementArrow}>{"→"}</Text>
+          <HugeiconsIcon
+            icon={ArrowRight01Icon}
+            size={18}
+            color="#171717"
+            strokeWidth={2}
+          />
         </Pressable>
       </View>
 
