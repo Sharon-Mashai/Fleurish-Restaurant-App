@@ -1,4 +1,3 @@
-
 import api from "./api";
 
 export interface Category {
@@ -6,6 +5,7 @@ export interface Category {
   name: string;
   description: string | null;
   imageUrl: string | null;
+  imageId: number | null;
   displayOrder: number;
   isActive: boolean;
   createdAt: string;
@@ -16,6 +16,7 @@ export interface CategoryInput {
   name: string;
   description?: string | null;
   imageUrl?: string | null;
+  imageId?: number | null;
   displayOrder?: number;
   isActive?: boolean;
 }

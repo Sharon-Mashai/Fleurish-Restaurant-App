@@ -1,20 +1,9 @@
-
 import { useCallback, useEffect, useState } from "react";
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { ActivityIndicator, Pressable,ScrollView, StyleSheet, Text, View,} from "react-native";
 import { useRouter } from "expo-router";
 import { AxiosError } from "axios";
 import { useAppSelector } from "../../hooks/redux";
-import {
-  DashboardAnalytics,
-  getDashboardAnalytics,
-} from "../../services/admin";
+import { DashboardAnalytics, getDashboardAnalytics,} from "../../services/admin";
 
 const formatCurrency = (value: number | string) =>
   `R${Number(value).toLocaleString("en-ZA", {
@@ -325,7 +314,24 @@ export default function AdminDashboardScreen() {
         <Text style={styles.sectionSubtitle}>
           Manage your restaurant dishes and availability.
         </Text>
-
+<Pressable
+  accessibilityRole="button"
+  style={({ pressed }) => [
+    styles.managementButton,
+    pressed && styles.managementButtonPressed,
+  ]}
+  onPress={() => router.push("/admin/categories")}
+>
+  <View>
+    <Text style={styles.managementButtonTitle}>
+      Category Management
+    </Text>
+    <Text style={styles.managementButtonSubtitle}>
+      Add, edit and manage food categories
+    </Text>
+  </View>
+  <Text style={styles.managementArrow}>{"→"}</Text>
+</Pressable>
         <Pressable
           accessibilityRole="button"
           style={({ pressed }) => [
