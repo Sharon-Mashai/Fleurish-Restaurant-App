@@ -1,7 +1,7 @@
-
 import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import { useRouter } from "expo-router";
 import { AxiosError } from "axios";
+import * as ImagePicker from "expo-image-picker";
 import {
   Category,
   CategoryInput,
@@ -20,11 +21,14 @@ import {
   getCategories,
   updateCategory,
 } from "../../services/categories";
+import { uploadImage } from "../../services/images";
+import { resolveImageUrl } from "../../services/imageUrl";
 
 type FormState = {
   name: string;
   description: string;
   imageUrl: string;
+  imageId: number | null;
   displayOrder: string;
   isActive: boolean;
 };
@@ -33,6 +37,7 @@ const initialForm: FormState = {
   name: "",
   description: "",
   imageUrl: "",
+  imageId: null,
   displayOrder: "0",
   isActive: true,
 };
@@ -47,6 +52,8 @@ export default function CategoryManagementScreen() {
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [form, setForm] = useState<FormState>(initialForm);
+  const [selectedImage, setSelectedImage] =
+    useState<ImagePicker.ImagePickerAsset | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [deletingCategory, setDeletingCategory] = useState<Category | null>(null);
@@ -121,6 +128,7 @@ export default function CategoryManagementScreen() {
   const openCreateForm = () => {
     setEditingCategory(null);
     setForm(initialForm);
+    setSelectedImage(null);
     setShowForm(true);
     setError("");
     setSuccess("");
@@ -132,9 +140,11 @@ export default function CategoryManagementScreen() {
       name: category.name,
       description: category.description || "",
       imageUrl: category.imageUrl || "",
+      imageId: category.imageId ?? null,
       displayOrder: String(category.displayOrder),
       isActive: category.isActive,
     });
+    setSelectedImage(null);
     setShowForm(true);
     setError("");
     setSuccess("");
@@ -144,7 +154,34 @@ export default function CategoryManagementScreen() {
     setShowForm(false);
     setEditingCategory(null);
     setForm(initialForm);
+    setSelectedImage(null);
     setError("");
+  };
+
+  const handlePickImage = async () => {
+    setError("");
+    setSuccess("");
+
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.8,
+      });
+
+      if (!result.canceled && result.assets.length > 0) {
+        setSelectedImage(result.assets[0]);
+
+        setForm((current) => ({
+          ...current,
+          imageId: null,
+          imageUrl: "",
+        }));
+      }
+    } catch {
+      setError("Unable to select an image. Please try again.");
+    }
   };
 
   const handleSave = async () => {
@@ -163,32 +200,31 @@ export default function CategoryManagementScreen() {
       return;
     }
 
-    const imageUrl = form.imageUrl.trim();
-
-    if (imageUrl) {
-      try {
-        const parsedUrl = new URL(imageUrl);
-
-        if (!["http:", "https:"].includes(parsedUrl.protocol)) {
-          throw new Error("Invalid URL protocol.");
-        }
-      } catch {
-        setError("Please enter a valid image URL.");
-        return;
-      }
-    }
-
-    const data: CategoryInput = {
-      name: form.name.trim(),
-      description: form.description.trim() || null,
-      imageUrl: imageUrl || null,
-      displayOrder,
-      isActive: form.isActive,
-    };
-
     setSaving(true);
 
     try {
+      let imageId = form.imageId;
+
+      if (selectedImage) {
+        const uploadResponse = await uploadImage({
+          uri: selectedImage.uri,
+          fileName: selectedImage.fileName ?? null,
+          mimeType: selectedImage.mimeType ?? null,
+          file: selectedImage.file ?? null,
+        });
+
+        imageId = uploadResponse.data.image.id;
+      }
+
+      const data: CategoryInput = {
+        name: form.name.trim(),
+        description: form.description.trim() || null,
+        imageUrl: selectedImage ? null : form.imageUrl.trim() || null,
+        imageId,
+        displayOrder,
+        isActive: form.isActive,
+      };
+
       if (editingCategory) {
         await updateCategory(editingCategory.id, data);
         setSuccess("Category updated successfully.");
@@ -237,7 +273,7 @@ export default function CategoryManagementScreen() {
 
   const renderField = (
     label: string,
-    field: keyof Omit<FormState, "isActive">,
+    field: "name" | "description" | "displayOrder",
     options?: {
       multiline?: boolean;
       keyboardType?: "default" | "numeric" | "url";
@@ -256,12 +292,14 @@ export default function CategoryManagementScreen() {
         placeholder={options?.placeholder || label}
         placeholderTextColor="#AAA59C"
         keyboardType={options?.keyboardType || "default"}
-        autoCapitalize={field === "imageUrl" ? "none" : "sentences"}
         multiline={options?.multiline}
         textAlignVertical={options?.multiline ? "top" : "center"}
       />
     </View>
   );
+
+  const previewImageUri =
+    selectedImage?.uri || resolveImageUrl(form.imageUrl);
 
   if (loading) {
     return (
@@ -341,10 +379,39 @@ export default function CategoryManagementScreen() {
             multiline: true,
             placeholder: "Describe this category",
           })}
-          {renderField("Image URL", "imageUrl", {
-            keyboardType: "url",
-            placeholder: "https://example.com/image.jpg",
-          })}
+
+          <View style={styles.field}>
+            <Text style={styles.label}>Category image</Text>
+
+            {previewImageUri ? (
+              <Image
+                source={{ uri: previewImageUri }}
+                style={styles.imagePreview}
+                resizeMode="cover"
+              />
+            ) : (
+              <View style={styles.imagePlaceholder}>
+                <Text style={styles.imagePlaceholderText}>
+                  No category image selected
+                </Text>
+              </View>
+            )}
+
+            <Pressable
+              style={styles.imagePickerButton}
+              onPress={() => void handlePickImage()}
+              disabled={saving}
+            >
+              <Text style={styles.imagePickerButtonText}>
+                {previewImageUri ? "CHANGE IMAGE" : "CHOOSE IMAGE"}
+              </Text>
+            </Pressable>
+
+            <Text style={styles.imageHint}>
+              Select a JPEG, PNG or WebP image. Maximum size: 5 MB.
+            </Text>
+          </View>
+
           {renderField("Display order", "displayOrder", {
             keyboardType: "numeric",
             placeholder: "0",
@@ -367,7 +434,7 @@ export default function CategoryManagementScreen() {
 
           <Pressable
             style={[styles.saveButton, saving && styles.disabledButton]}
-            onPress={handleSave}
+            onPress={() => void handleSave()}
             disabled={saving}
           >
             {saving ? (
@@ -429,9 +496,13 @@ export default function CategoryManagementScreen() {
             ) : null}
 
             {category.imageUrl ? (
-              <Text style={styles.imageUrl} numberOfLines={1}>
-                {category.imageUrl}
-              </Text>
+              <Image
+                source={{
+                  uri: resolveImageUrl(category.imageUrl) ?? undefined,
+                }}
+                style={styles.categoryImage}
+                resizeMode="cover"
+              />
             ) : null}
 
             <View style={styles.categoryActions}>
@@ -472,7 +543,7 @@ export default function CategoryManagementScreen() {
                 styles.confirmDeleteButton,
                 deleting && styles.disabledButton,
               ]}
-              onPress={handleDelete}
+              onPress={() => void handleDelete()}
               disabled={deleting}
             >
               {deleting ? (
@@ -662,6 +733,47 @@ const styles = StyleSheet.create({
     minHeight: 90,
     paddingTop: 14,
   },
+  imagePreview: {
+    width: "100%",
+    height: 180,
+    borderRadius: 9,
+    backgroundColor: "#F3F0EA",
+    marginBottom: 12,
+  },
+  imagePlaceholder: {
+    width: "100%",
+    height: 120,
+    borderRadius: 9,
+    backgroundColor: "#F3F0EA",
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 12,
+  },
+  imagePlaceholderText: {
+    color: "#929292",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 10,
+  },
+  imagePickerButton: {
+    borderWidth: 1,
+    borderColor: "#E8E4DC",
+    borderRadius: 8,
+    minHeight: 45,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  imagePickerButtonText: {
+    color: "#171717",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 9,
+    letterSpacing: 1,
+  },
+  imageHint: {
+    color: "#AAA59C",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 9,
+    marginTop: 8,
+  },
   switchRow: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -758,11 +870,12 @@ const styles = StyleSheet.create({
     lineHeight: 17,
     marginTop: 13,
   },
-  imageUrl: {
-    color: "#AAA59C",
-    fontFamily: "Montserrat-Regular",
-    fontSize: 9,
-    marginTop: 9,
+  categoryImage: {
+    width: "100%",
+    height: 150,
+    borderRadius: 9,
+    backgroundColor: "#F3F0EA",
+    marginTop: 12,
   },
   categoryActions: {
     flexDirection: "row",
