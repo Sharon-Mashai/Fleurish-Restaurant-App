@@ -2,6 +2,22 @@
 import { Request, Response, NextFunction } from "express";
 import { createCategory, deleteCategory, getCategories, getCategoryById, updateCategory,} from "../services/category";
 
+const isDuplicateCategoryName = (error: unknown): boolean => {
+  if (typeof error !== "object" || error === null) {
+    return false;
+  }
+
+  const databaseError = error as {
+    code?: string;
+    constraint?: string;
+  };
+
+  return (
+    databaseError.code === "23505" &&
+    databaseError.constraint === "categories_name_unique"
+  );
+};
+
 export const listCategories = async (
   _req: Request,
   res: Response,
@@ -57,7 +73,16 @@ export const addCategory = async (
       message: "Category created successfully.",
       data: { category },
     });
-  } catch (error) {
+    } catch (error) {
+    if (isDuplicateCategoryName(error)) {
+      res.status(409).json({
+        status: "error",
+        message:
+          "A category with this name already exists. Please choose a different name.",
+      });
+      return;
+    }
+
     next(error);
   }
 };
