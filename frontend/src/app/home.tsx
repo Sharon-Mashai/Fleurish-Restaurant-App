@@ -5,6 +5,8 @@ import { useRouter } from "expo-router";
 import { useAppSelector } from "../hooks/redux";
 import { getCustomerDiscovery, type CustomerDiscovery,} from "../services/discovery";
 import { resolveImageUrl } from "../services/imageUrl";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { ShoppingCart02Icon, User02Icon } from "@hugeicons/core-free-icons";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -158,7 +160,12 @@ export default function HomeScreen() {
                   pressed && styles.buttonPressed,
                 ]}
               >
-                <Text style={styles.cartButtonText}>CART</Text>
+                <HugeiconsIcon
+                  icon={ShoppingCart02Icon}
+                  size={20}
+                  color="#343A31"
+                  strokeWidth={2}
+                />
               </Pressable>
 
               <Pressable
@@ -170,9 +177,12 @@ export default function HomeScreen() {
                   pressed && styles.buttonPressed,
                 ]}
               >
-                <Text style={styles.profileInitial}>
-                  {firstName.charAt(0).toUpperCase()}
-                </Text>
+                <HugeiconsIcon
+                  icon={User02Icon}
+                  size={20}
+                  color="#FFFFFF"
+                  strokeWidth={2}
+                />
               </Pressable>
             </View>
           </View>
@@ -449,19 +459,13 @@ brandCaption: {
     marginRight: 23,
   },
   cartButton: {
+    width: 42,
     height: 42,
-    paddingHorizontal: 16,
     borderRadius: 21,
     borderWidth: 1,
     borderColor: "#343A31",
     alignItems: "center",
     justifyContent: "center",
-  },
-  cartButtonText: {
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 9,
-    letterSpacing: 1,
-    color: "#343A31",
   },
   profileButton: {
     width: 42,
@@ -470,11 +474,6 @@ brandCaption: {
     backgroundColor: "#343A31",
     alignItems: "center",
     justifyContent: "center",
-  },
-  profileInitial: {
-    fontFamily: "Montserrat-SemiBold",
-    fontSize: 15,
-    color: "#FFFFFF",
   },
   greeting: {
     marginBottom: 28,
