@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import { Logout01Icon } from "@hugeicons/core-free-icons";
 import { useAppDispatch, useAppSelector } from "../hooks/redux";
 import { clearCredentials } from "../redux/slices/authSlice";
+import { clearCart as clearCartState } from "../redux/slices/cartSlice";
 import { logoutUser } from "../services/auth";
 import { clearAuthSession } from "../services/authStorage";
 import { useNotification } from "../notifications/NotificationProvider";
@@ -47,6 +48,7 @@ export default function LogoutButton({ iconOnly = false }: LogoutButtonProps) {
     }
 
     dispatch(clearCredentials());
+    dispatch(clearCartState());
     setIsConfirmationVisible(false);
     router.replace("/login");
 

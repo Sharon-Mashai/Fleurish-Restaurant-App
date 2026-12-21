@@ -12,6 +12,9 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { useNotification } from "../notifications/NotificationProvider";
 
+type LoginField = "email" | "password";
+type LoginErrors = Partial<Record<LoginField, string>>;
+
 export default function LoginScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -19,21 +22,32 @@ export default function LoginScreen() {
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<LoginErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const clearFieldError = (field: LoginField) => {
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  };
+
   const handleLogin = async () => {
-    if (!email.trim() || !password) {
-      notifyError("Please enter your email address and password.");
-      return;
+    if (isSubmitting) return;
+
+    const errors: LoginErrors = {};
+
+    if (!email.trim()) {
+      errors.email = "Email address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = "Enter a valid email address.";
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      notifyError("Please enter a valid email address.");
-      return;
+    if (!password) {
+      errors.password = "Password is required.";
     }
 
-    if (isSubmitting) {
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
       return;
     }
 
@@ -120,28 +134,49 @@ export default function LoginScreen() {
                   <Text style={styles.label}>EMAIL ADDRESS *</Text>
 
                   <TextInput
-                    style={styles.input}
+                    style={[
+                      styles.input,
+                      fieldErrors.email ? styles.inputError : null,
+                    ]}
                     placeholder="Enter your email address"
                     placeholderTextColor="#A4A198"
                     value={email}
-                    onChangeText={setEmail}
+                    onChangeText={(value) => {
+                      setEmail(value);
+                      clearFieldError("email");
+                    }}
                     keyboardType="email-address"
                     autoCapitalize="none"
                     autoCorrect={false}
                     maxLength={255}
                   />
+                  {fieldErrors.email ? (
+                    <Text style={styles.fieldErrorText}>
+                      {fieldErrors.email}
+                    </Text>
+                  ) : null}
                 </View>
 
                 <View style={styles.field}>
                   <Text style={styles.label}>PASSWORD *</Text>
 
-                  <View style={styles.passwordContainer}>
+                  <View
+                    style={[
+                      styles.passwordContainer,
+                      fieldErrors.password
+                        ? styles.passwordContainerError
+                        : null,
+                    ]}
+                  >
                     <TextInput
                       style={styles.passwordInput}
                       placeholder="Enter your password"
                       placeholderTextColor="#A4A198"
                       value={password}
-                      onChangeText={setPassword}
+                      onChangeText={(value) => {
+                        setPassword(value);
+                        clearFieldError("password");
+                      }}
                       secureTextEntry={!showPassword}
                       autoCapitalize="none"
                       autoCorrect={false}
@@ -160,6 +195,11 @@ export default function LoginScreen() {
                       </Text>
                     </Pressable>
                   </View>
+                  {fieldErrors.password ? (
+                    <Text style={styles.fieldErrorText}>
+                      {fieldErrors.password}
+                    </Text>
+                  ) : null}
                 </View>
 
                 <Pressable
@@ -324,6 +364,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#171717",
   },
+  inputError: {
+    borderColor: "#B3261E",
+  },
+  fieldErrorText: {
+    marginTop: 5,
+    color: "#B3261E",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 9,
+    lineHeight: 14,
+  },
   passwordContainer: {
     height: 46,
     flexDirection: "row",
@@ -332,6 +382,9 @@ const styles = StyleSheet.create({
     borderColor: "#E4E0D8",
     backgroundColor: "#FFFFFF",
     borderRadius: 3,
+  },
+  passwordContainerError: {
+    borderColor: "#B3261E",
   },
   passwordInput: {
     flex: 1,

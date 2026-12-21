@@ -11,6 +11,14 @@ import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ArrowLeft01Icon } from "@hugeicons/core-free-icons";
 import { useNotification } from "../notifications/NotificationProvider";
 
+type RegistrationField =
+  | "firstName"
+  | "lastName"
+  | "email"
+  | "password"
+  | "confirmPassword";
+type RegistrationErrors = Partial<Record<RegistrationField, string>>;
+
 export default function RegisterScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
@@ -22,50 +30,59 @@ export default function RegisterScreen() {
   const [contactNumber, setContactNumber] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<RegistrationErrors>({});
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const clearFieldError = (field: RegistrationField) => {
+    setFieldErrors((current) => ({ ...current, [field]: undefined }));
+  };
 
   const handleRegister = async () => {
     if (isSubmitting) {
       return;
     }
 
-    if (
-      !firstName.trim() ||
-      !lastName.trim() ||
-      !email.trim() ||
-      !password ||
-      !confirmPassword
-    ) {
-      notifyError("Please complete all required fields.");
-      return;
+    const errors: RegistrationErrors = {};
+
+    if (!firstName.trim()) {
+      errors.firstName = "First name is required.";
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      notifyError("Please enter a valid email address.");
-      return;
+    if (!lastName.trim()) {
+      errors.lastName = "Last name is required.";
     }
 
-    if (password.length < 6) {
-      notifyError("Your password must contain at least 6 characters.");
-      return;
+    if (!email.trim()) {
+      errors.email = "Email address is required.";
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      errors.email = "Enter a valid email address.";
     }
 
-    if (
+    if (!password) {
+      errors.password = "Password is required.";
+    } else if (password.length < 6) {
+      errors.password = "Password must contain at least 6 characters.";
+    } else if (
       !/[A-Z]/.test(password) ||
       !/[a-z]/.test(password) ||
       !/[0-9]/.test(password) ||
       !/[^A-Za-z0-9]/.test(password)
     ) {
-      notifyError(
-        "Include an uppercase letter, lowercase letter, number and special character.",
-      );
-      return;
+      errors.password =
+        "Include an uppercase letter, lowercase letter, number and special character.";
     }
 
-    if (password !== confirmPassword) {
-      notifyError("Please confirm your password again.");
+    if (!confirmPassword) {
+      errors.confirmPassword = "Please confirm your password.";
+    } else if (password && password !== confirmPassword) {
+      errors.confirmPassword = "Passwords do not match.";
+    }
+
+    setFieldErrors(errors);
+
+    if (Object.keys(errors).length > 0) {
       return;
     }
 
@@ -142,45 +159,78 @@ export default function RegisterScreen() {
                 <View style={styles.halfField}>
                   <Text style={styles.label}>FIRST NAME *</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[
+                      styles.input,
+                      fieldErrors.firstName ? styles.inputError : null,
+                    ]}
                     placeholder="First name"
                     placeholderTextColor="#A4A198"
                     value={firstName}
-                    onChangeText={setFirstName}
+                    onChangeText={(value) => {
+                      setFirstName(value);
+                      clearFieldError("firstName");
+                    }}
                     autoCapitalize="words"
                     autoCorrect={false}
                     maxLength={100}
                   />
+                  {fieldErrors.firstName ? (
+                    <Text style={styles.fieldErrorText}>
+                      {fieldErrors.firstName}
+                    </Text>
+                  ) : null}
                 </View>
 
                 <View style={styles.halfField}>
                   <Text style={styles.label}>LAST NAME *</Text>
                   <TextInput
-                    style={styles.input}
+                    style={[
+                      styles.input,
+                      fieldErrors.lastName ? styles.inputError : null,
+                    ]}
                     placeholder="Last name"
                     placeholderTextColor="#A4A198"
                     value={lastName}
-                    onChangeText={setLastName}
+                    onChangeText={(value) => {
+                      setLastName(value);
+                      clearFieldError("lastName");
+                    }}
                     autoCapitalize="words"
                     autoCorrect={false}
                     maxLength={100}
                   />
+                  {fieldErrors.lastName ? (
+                    <Text style={styles.fieldErrorText}>
+                      {fieldErrors.lastName}
+                    </Text>
+                  ) : null}
                 </View>
               </View>
 
               <View style={styles.field}>
                 <Text style={styles.label}>EMAIL ADDRESS *</Text>
                 <TextInput
-                  style={styles.input}
+                  style={[
+                    styles.input,
+                    fieldErrors.email ? styles.inputError : null,
+                  ]}
                   placeholder="you@example.com"
                   placeholderTextColor="#A4A198"
                   value={email}
-                  onChangeText={setEmail}
+                  onChangeText={(value) => {
+                    setEmail(value);
+                    clearFieldError("email");
+                  }}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
                   maxLength={255}
                 />
+                {fieldErrors.email ? (
+                  <Text style={styles.fieldErrorText}>
+                    {fieldErrors.email}
+                  </Text>
+                ) : null}
               </View>
 
               <View style={styles.field}>
@@ -198,13 +248,24 @@ export default function RegisterScreen() {
 
               <View style={styles.field}>
                 <Text style={styles.label}>PASSWORD *</Text>
-                <View style={styles.passwordContainer}>
+                <View
+                  style={[
+                    styles.passwordContainer,
+                    fieldErrors.password
+                      ? styles.passwordContainerError
+                      : null,
+                  ]}
+                >
                   <TextInput
                     style={styles.passwordInput}
                     placeholder="Create a password"
                     placeholderTextColor="#A4A198"
                     value={password}
-                    onChangeText={setPassword}
+                    onChangeText={(value) => {
+                      setPassword(value);
+                      clearFieldError("password");
+                      clearFieldError("confirmPassword");
+                    }}
                     secureTextEntry={!showPassword}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -218,6 +279,11 @@ export default function RegisterScreen() {
                     </Text>
                   </Pressable>
                 </View>
+                {fieldErrors.password ? (
+                  <Text style={styles.fieldErrorText}>
+                    {fieldErrors.password}
+                  </Text>
+                ) : null}
                 <Text style={styles.helperText}>
                   At least 6 characters, including uppercase, lowercase, a
                   number and a special character.
@@ -226,13 +292,23 @@ export default function RegisterScreen() {
 
               <View style={styles.field}>
                 <Text style={styles.label}>CONFIRM PASSWORD *</Text>
-                <View style={styles.passwordContainer}>
+                <View
+                  style={[
+                    styles.passwordContainer,
+                    fieldErrors.confirmPassword
+                      ? styles.passwordContainerError
+                      : null,
+                  ]}
+                >
                   <TextInput
                     style={styles.passwordInput}
                     placeholder="Confirm your password"
                     placeholderTextColor="#A4A198"
                     value={confirmPassword}
-                    onChangeText={setConfirmPassword}
+                    onChangeText={(value) => {
+                      setConfirmPassword(value);
+                      clearFieldError("confirmPassword");
+                    }}
                     secureTextEntry={!showConfirmPassword}
                     autoCapitalize="none"
                     autoCorrect={false}
@@ -246,6 +322,11 @@ export default function RegisterScreen() {
                     </Text>
                   </Pressable>
                 </View>
+                {fieldErrors.confirmPassword ? (
+                  <Text style={styles.fieldErrorText}>
+                    {fieldErrors.confirmPassword}
+                  </Text>
+                ) : null}
               </View>
 
               <Pressable
@@ -403,6 +484,16 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#171717",
   },
+  inputError: {
+    borderColor: "#B3261E",
+  },
+  fieldErrorText: {
+    marginTop: 5,
+    color: "#B3261E",
+    fontFamily: "Montserrat-Regular",
+    fontSize: 9,
+    lineHeight: 14,
+  },
   passwordContainer: {
     height: 43,
     flexDirection: "row",
@@ -411,6 +502,9 @@ const styles = StyleSheet.create({
     borderColor: "#E4E0D8",
     backgroundColor: "#FFFFFF",
     borderRadius: 3,
+  },
+  passwordContainerError: {
+    borderColor: "#B3261E",
   },
   passwordInput: {
     flex: 1,

@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 1000,
-    alignItems: "flex-start",
+    alignItems: "flex-end",
     paddingHorizontal: 16,
   },
   banner: {

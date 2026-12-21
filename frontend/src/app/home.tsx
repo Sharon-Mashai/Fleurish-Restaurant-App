@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image,Pressable,RefreshControl, ScrollView, StyleSheet,Text, View,} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useRouter } from "expo-router";
-import { useAppSelector } from "../hooks/redux";
+import { useFocusEffect, useRouter } from "expo-router";
+import { useAppDispatch, useAppSelector } from "../hooks/redux";
+import { setCart } from "../redux/slices/cartSlice";
+import { getCart } from "../services/cart";
 import { getCustomerDiscovery, type CustomerDiscovery,} from "../services/discovery";
 import { resolveImageUrl } from "../services/imageUrl";
 import { HugeiconsIcon } from "@hugeicons/react-native";
 import { ShoppingCart02Icon, User02Icon } from "@hugeicons/core-free-icons";
 import LogoutButton from "../components/LogoutButton";
+import { useNotification } from "../notifications/NotificationProvider";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -21,7 +24,12 @@ const formatPrice = (price: string | number): string => {
 
 export default function HomeScreen() {
   const router = useRouter();
+  const dispatch = useAppDispatch();
   const user = useAppSelector((state) => state.auth.user);
+  const cartItemCount = useAppSelector(
+    (state) => state.cart.cart?.itemCount ?? 0,
+  );
+  const { notifyError } = useNotification();
 
   const [discovery, setDiscovery] = useState<CustomerDiscovery | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -82,6 +90,32 @@ export default function HomeScreen() {
     };
   }, []);
 
+  useFocusEffect(
+    useCallback(() => {
+      let isActive = true;
+
+      const loadCart = async () => {
+        try {
+          const response = await getCart();
+
+          if (isActive) {
+            dispatch(setCart(response.data));
+          }
+        } catch {
+          if (isActive) {
+            notifyError("We couldn't refresh your cart count.");
+          }
+        }
+      };
+
+      void loadCart();
+
+      return () => {
+        isActive = false;
+      };
+    }, [dispatch, notifyError]),
+  );
+
   const restaurant = discovery?.restaurant;
   const firstName = user?.first_name || "there";
 
@@ -117,7 +151,78 @@ export default function HomeScreen() {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <View style={styles.headerContainer}>
+        <View style={styles.header}>
+          <View style={styles.brandIdentity}>
+            {restaurant?.logoUrl ? (
+              <Image
+                source={{
+                  uri:
+                    resolveImageUrl(restaurant.logoUrl) ??
+                    restaurant.logoUrl,
+                }}
+                style={styles.headerLogo}
+                resizeMode="contain"
+              />
+            ) : null}
+
+            <View>
+              <Text style={styles.brandName}>FLEURISH</Text>
+              <Text style={styles.brandCaption}>RESTAURANT & DINING</Text>
+            </View>
+          </View>
+
+          <View style={styles.headerActions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Open shopping cart, ${cartItemCount} ${
+                cartItemCount === 1 ? "item" : "items"
+              }`}
+              onPress={() => router.push("/cart")}
+              style={({ pressed }) => [
+                styles.cartButton,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <HugeiconsIcon
+                icon={ShoppingCart02Icon}
+                size={20}
+                color="#343A31"
+                strokeWidth={2}
+              />
+              {cartItemCount > 0 ? (
+                <View style={styles.cartBadge}>
+                  <Text style={styles.cartBadgeText}>
+                    {cartItemCount > 99 ? "99+" : cartItemCount}
+                  </Text>
+                </View>
+              ) : null}
+            </Pressable>
+
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Open your profile"
+              onPress={() => router.push("/profile")}
+              style={({ pressed }) => [
+                styles.profileButton,
+                pressed && styles.buttonPressed,
+              ]}
+            >
+              <HugeiconsIcon
+                icon={User02Icon}
+                size={20}
+                color="#FFFFFF"
+                strokeWidth={2}
+              />
+            </Pressable>
+
+            <LogoutButton iconOnly />
+          </View>
+        </View>
+      </View>
+
       <ScrollView
+        style={styles.mainScrollView}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
         refreshControl={
@@ -129,67 +234,6 @@ export default function HomeScreen() {
         }
       >
         <View style={styles.container}>
-          <View style={styles.header}>
-                      <View style={styles.brandIdentity}>
-              {restaurant?.logoUrl ? (
-                <Image
-                  source={{
-                    uri:
-                      resolveImageUrl(restaurant.logoUrl) ??
-                      restaurant.logoUrl,
-                  }}
-                  style={styles.headerLogo}
-                  resizeMode="contain"
-                />
-              ) : null}
-
-              <View>
-                <Text style={styles.brandName}>FLEURISH</Text>
-                <Text style={styles.brandCaption}>
-                  RESTAURANT & DINING
-                </Text>
-              </View>
-            </View>
-
-            <View style={styles.headerActions}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open shopping cart"
-                onPress={() => router.push("/cart")}
-                style={({ pressed }) => [
-                  styles.cartButton,
-                  pressed && styles.buttonPressed,
-                ]}
-              >
-                <HugeiconsIcon
-                  icon={ShoppingCart02Icon}
-                  size={20}
-                  color="#343A31"
-                  strokeWidth={2}
-                />
-              </Pressable>
-
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Open your profile"
-                onPress={() => router.push("/profile")}
-                style={({ pressed }) => [
-                  styles.profileButton,
-                  pressed && styles.buttonPressed,
-                ]}
-              >
-                <HugeiconsIcon
-                  icon={User02Icon}
-                  size={20}
-                  color="#FFFFFF"
-                  strokeWidth={2}
-                />
-              </Pressable>
-
-              <LogoutButton iconOnly />
-            </View>
-          </View>
-
           <View style={styles.greeting}>
             <Text style={styles.eyebrow}>YOUR DINING EXPERIENCE</Text>
             <Text style={styles.greetingTitle}>Hello, {firstName}.</Text>
@@ -414,14 +458,23 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
   },
- container: {
-  width: "100%",
-  maxWidth: 900,
-  alignSelf: "center",
-  paddingHorizontal: 28,
-  paddingTop: 22,
-  paddingBottom: 40,
-},
+  headerContainer: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
+    paddingHorizontal: 28,
+    paddingTop: 22,
+  },
+  mainScrollView: {
+    flex: 1,
+  },
+  container: {
+    width: "100%",
+    maxWidth: 900,
+    alignSelf: "center",
+    paddingHorizontal: 28,
+    paddingBottom: 40,
+  },
   header: {
     minHeight: 64,
     flexDirection: "row",
@@ -462,6 +515,7 @@ brandCaption: {
     marginRight: 23,
   },
   cartButton: {
+    position: "relative",
     width: 42,
     height: 42,
     borderRadius: 21,
@@ -469,6 +523,26 @@ brandCaption: {
     borderColor: "#343A31",
     alignItems: "center",
     justifyContent: "center",
+  },
+  cartBadge: {
+    position: "absolute",
+    top: -7,
+    right: -7,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    borderWidth: 2,
+    borderColor: "#FAF9F6",
+    backgroundColor: "#9C4038",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cartBadgeText: {
+    color: "#FFFFFF",
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 8,
+    lineHeight: 11,
   },
   profileButton: {
     width: 42,
