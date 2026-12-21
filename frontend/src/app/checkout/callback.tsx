@@ -4,6 +4,8 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View,} from "react-nati
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { verifyCheckoutPayment } from "../../services/checkout";
+import { HugeiconsIcon } from "@hugeicons/react-native";
+import { CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
 
 type VerificationStatus = "verifying" | "success" | "failed" | "error";
 
@@ -85,9 +87,14 @@ export default function CheckoutCallbackScreen() {
           </View>
         ) : status === "success" ? (
           <View style={styles.content}>
-            <View style={styles.successIcon}>
-              <Text style={styles.successIconText}>✓</Text>
-            </View>
+           <View style={styles.successIcon}>
+  <HugeiconsIcon
+    icon={CheckmarkCircle02Icon}
+    size={36}
+    color="#343A31"
+    strokeWidth={2}
+  />
+</View>
             <Text style={styles.eyebrow}>PAYMENT CONFIRMED</Text>
             <Text style={styles.title}>Thank You!</Text>
             <Text style={styles.description}>
@@ -187,10 +194,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     marginBottom: 25,
   },
-  successIconText: {
-    fontSize: 32,
-    color: "#343A31",
-  },
+
   failureIcon: {
     width: 64,
     height: 64,
