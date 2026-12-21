@@ -4,6 +4,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { useAppSelector } from "../hooks/redux";
 import { getCustomerDiscovery, type CustomerDiscovery,} from "../services/discovery";
+import { resolveImageUrl } from "../services/imageUrl";
 
 const formatPrice = (price: string | number): string => {
   const amount = Number(price);
@@ -172,7 +173,7 @@ export default function HomeScreen() {
             <View style={styles.restaurantCard}>
               {restaurant.coverImageUrl ? (
                 <Image
-                  source={{ uri: restaurant.coverImageUrl }}
+                  source={{ uri: resolveImageUrl(restaurant.coverImageUrl) ?? restaurant.coverImageUrl }}
                   style={styles.restaurantImage}
                   resizeMode="cover"
                 />
@@ -266,7 +267,7 @@ export default function HomeScreen() {
                   >
                     {category.imageUrl ? (
                       <Image
-                        source={{ uri: category.imageUrl }}
+                       source={{ uri: resolveImageUrl(category.imageUrl) ?? category.imageUrl }}
                         style={styles.categoryImage}
                         resizeMode="cover"
                       />
@@ -322,7 +323,7 @@ export default function HomeScreen() {
                   >
                     {item.imageUrl ? (
                       <Image
-                        source={{ uri: item.imageUrl }}
+                        source={{ uri: resolveImageUrl(item.imageUrl) ?? item.imageUrl }}
                         style={styles.featuredImage}
                         resizeMode="cover"
                       />
