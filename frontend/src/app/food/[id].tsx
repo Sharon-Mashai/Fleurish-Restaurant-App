@@ -6,6 +6,7 @@ import { useAppDispatch } from "../../hooks/redux";
 import { setCart } from "../../redux/slices/cartSlice";
 import { addToCart } from "../../services/cart";
 import { getFoodDetails, type FoodDetailsResponse,} from "../../services/food";
+import { resolveImageUrl } from "../../services/imageUrl";
 
 export default function FoodDetailsScreen() {
   const router = useRouter();
@@ -140,7 +141,7 @@ export default function FoodDetailsScreen() {
           <>
             {food.item.imageUrl ? (
               <Image
-                source={{ uri: food.item.imageUrl }}
+                source={{ uri: resolveImageUrl(food.item.imageUrl) ?? food.item.imageUrl }}
                 style={styles.foodImage}
                 resizeMode="cover"
               />
