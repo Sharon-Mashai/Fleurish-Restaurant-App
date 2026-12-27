@@ -1,5 +1,6 @@
 
 import { pool } from "../../config/database";
+import { getMenuExtras } from "./menuExtras";
 
 export const getCategoryMenu = async (categoryId: number) => {
   const categoryResult = await pool.query(
@@ -121,5 +122,6 @@ export const getMenuItemDetails = async (menuItemId: number) => {
   return {
     item,
     customizations: customizationsResult.rows,
+    extras: getMenuExtras(item.categoryName),
   };
 };

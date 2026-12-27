@@ -1,5 +1,6 @@
 
 import { pool } from "../../config/database";
+import { resolveMenuExtras } from "./menuExtras";
 
 export const getCart = async (userId: number) => {
   const cartResult = await pool.query(
@@ -40,16 +41,42 @@ export const getCart = async (userId: number) => {
     [cartId],
   );
 
-  const subtotal = itemsResult.rows.reduce(
+  const items = itemsResult.rows.map((item) => {
+    const extras = Array.isArray(item.selectedCustomizations)
+      ? item.selectedCustomizations.filter(
+          (customization: unknown) =>
+            typeof customization === "object" &&
+            customization !== null &&
+            "type" in customization &&
+            customization.type === "extra",
+        )
+      : [];
+    const extrasTotalCents = extras.reduce(
+      (total: number, extra: { price?: string | number }) =>
+        total + Math.round(Number(extra.price) * 100),
+      0,
+    );
+    const lineTotalCents =
+      (Math.round(Number(item.price) * 100) + extrasTotalCents) *
+      Number(item.quantity);
+
+    return {
+      ...item,
+      selectedCustomizations: extras,
+      lineTotal: (lineTotalCents / 100).toFixed(2),
+    };
+  });
+
+  const subtotal = items.reduce(
     (total, item) => total + Number(item.lineTotal),
     0,
   );
 
   return {
     id: cartId,
-    items: itemsResult.rows,
+    items,
     subtotal: subtotal.toFixed(2),
-    itemCount: itemsResult.rows.reduce(
+    itemCount: items.reduce(
       (total, item) => total + Number(item.quantity),
       0,
     ),
@@ -60,6 +87,7 @@ export const addToCart = async (
   userId: number,
   menuItemId: number,
   quantity: number,
+  selectedExtraIds: string[] = [],
 ) => {
   const client = await pool.connect();
 
@@ -67,16 +95,23 @@ export const addToCart = async (
     await client.query("BEGIN");
 
     const menuItemResult = await client.query(
-      `SELECT id
-       FROM menu_items
-       WHERE id = $1
-         AND is_available = TRUE`,
+      `SELECT mi.id, c.name AS "categoryName"
+       FROM menu_items mi
+       INNER JOIN categories c ON c.id = mi.category_id
+       WHERE mi.id = $1
+         AND mi.is_available = TRUE
+         AND c.is_active = TRUE`,
       [menuItemId],
     );
 
     if (menuItemResult.rowCount === 0) {
       throw new Error("MENU_ITEM_NOT_AVAILABLE");
     }
+
+    const selectedExtras = resolveMenuExtras(
+      menuItemResult.rows[0].categoryName,
+      selectedExtraIds,
+    );
 
     const cartResult = await client.query(
       `INSERT INTO carts (user_id)
@@ -96,8 +131,15 @@ export const addToCart = async (
          quantity,
          selected_customizations
        )
-       VALUES ($1, $2, $3, '[]'::jsonb)`,
-      [cartId, menuItemId, quantity],
+       VALUES ($1, $2, $3, $4::jsonb)`,
+      [
+        cartId,
+        menuItemId,
+        quantity,
+        JSON.stringify(
+          selectedExtras.map((extra) => ({ ...extra, type: "extra" })),
+        ),
+      ],
     );
 
     await client.query("COMMIT");
@@ -114,22 +156,65 @@ export const addToCart = async (
 export const updateCartItem = async (
   userId: number,
   cartItemId: number,
-  quantity: number,
+  quantity: number | undefined,
+  selectedExtraIds?: string[],
 ) => {
-  const result = await pool.query(
-    `UPDATE cart_items ci
-     SET quantity = $1,
-         updated_at = NOW()
-     FROM carts c
-     WHERE ci.cart_id = c.id
-       AND c.user_id = $2
-       AND ci.id = $3
-     RETURNING ci.id`,
-    [quantity, userId, cartItemId],
-  );
+  const client = await pool.connect();
 
-  if (result.rowCount === 0) {
-    throw new Error("CART_ITEM_NOT_FOUND");
+  try {
+    await client.query("BEGIN");
+
+    const itemResult = await client.query(
+      `SELECT ci.id, c.name AS "categoryName"
+       FROM cart_items ci
+       INNER JOIN carts ca ON ca.id = ci.cart_id
+       INNER JOIN menu_items mi ON mi.id = ci.menu_item_id
+       INNER JOIN categories c ON c.id = mi.category_id
+       WHERE ca.user_id = $1
+         AND ci.id = $2
+       FOR UPDATE OF ci`,
+      [userId, cartItemId],
+    );
+
+    if (itemResult.rowCount === 0) {
+      throw new Error("CART_ITEM_NOT_FOUND");
+    }
+
+    if (selectedExtraIds !== undefined) {
+      const selectedExtras = resolveMenuExtras(
+        itemResult.rows[0].categoryName,
+        selectedExtraIds,
+      );
+
+      await client.query(
+        `UPDATE cart_items
+         SET quantity = COALESCE($1, quantity),
+             selected_customizations = $2::jsonb,
+             updated_at = NOW()
+         WHERE id = $3`,
+        [
+          quantity ?? null,
+          JSON.stringify(
+            selectedExtras.map((extra) => ({ ...extra, type: "extra" })),
+          ),
+          cartItemId,
+        ],
+      );
+    } else if (quantity !== undefined) {
+      await client.query(
+        `UPDATE cart_items
+         SET quantity = $1, updated_at = NOW()
+         WHERE id = $2`,
+        [quantity, cartItemId],
+      );
+    }
+
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
 
   return getCart(userId);

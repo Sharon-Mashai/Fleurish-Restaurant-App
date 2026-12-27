@@ -29,9 +29,14 @@ export const addToCart = async (
 ): Promise<void> => {
   try {
     const userId = req.user!.userId;
-    const { menuItemId, quantity } = req.body;
+    const { menuItemId, quantity, selectedExtras } = req.body;
 
-    const result = await cartService.addToCart(userId, menuItemId, quantity);
+    const result = await cartService.addToCart(
+      userId,
+      menuItemId,
+      quantity,
+      selectedExtras,
+    );
 
     res.status(201).json({
       status: "success",
@@ -43,6 +48,14 @@ export const addToCart = async (
       res.status(404).json({
         status: "error",
         message: "Menu item not found or unavailable.",
+      });
+      return;
+    }
+
+    if (error instanceof Error && error.message === "INVALID_EXTRAS_SELECTION") {
+      res.status(400).json({
+        status: "error",
+        message: "One or more selected extras are unavailable for this item.",
       });
       return;
     }
@@ -59,17 +72,18 @@ export const updateCartItem = async (
   try {
     const userId = req.user!.userId;
     const cartItemId = Number(req.params.cartItemId);
-    const { quantity } = req.body;
+    const { quantity, selectedExtras } = req.body;
 
     const result = await cartService.updateCartItem(
       userId,
       cartItemId,
       quantity,
+      selectedExtras,
     );
 
     res.status(200).json({
       status: "success",
-      message: "Cart item quantity updated successfully.",
+      message: "Cart item updated successfully.",
       data: result,
     });
   } catch (error) {
@@ -77,6 +91,14 @@ export const updateCartItem = async (
       res.status(404).json({
         status: "error",
         message: "Cart item not found.",
+      });
+      return;
+    }
+
+    if (error instanceof Error && error.message === "INVALID_EXTRAS_SELECTION") {
+      res.status(400).json({
+        status: "error",
+        message: "One or more selected extras are unavailable for this item.",
       });
       return;
     }

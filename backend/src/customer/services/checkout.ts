@@ -11,7 +11,7 @@ interface CheckoutItem {
   name: string;
   price: string;
   quantity: number;
-  selected_customizations: unknown[];
+  selected_customizations: unknown;
   is_available: boolean;
 }
 
@@ -31,6 +31,33 @@ const toCents = (amount: string | number): number => {
 };
 
 const toAmount = (cents: number): string => (cents / 100).toFixed(2);
+
+const getExtrasPriceCents = (customizations: unknown): number => {
+  if (!Array.isArray(customizations)) return 0;
+
+  return customizations.reduce((total, customization) => {
+    if (
+      typeof customization !== "object" ||
+      customization === null ||
+      !("type" in customization) ||
+      customization.type !== "extra"
+    ) {
+      return total;
+    }
+
+    if (!("price" in customization)) {
+      throw new Error("INVALID_CART_CUSTOMIZATION");
+    }
+
+    const price = String(customization.price);
+
+    if (!/^\d+(\.\d{1,2})?$/.test(price)) {
+      throw new Error("INVALID_CART_CUSTOMIZATION");
+    }
+
+    return total + toCents(price);
+  }, 0);
+};
 
 const sendConfirmationEmailSafely = async (orderId: number): Promise<void> => {
   try {
@@ -129,7 +156,11 @@ export const createPendingCheckout = async (
     const items = itemsResult.rows;
 
     const subtotalCents = items.reduce(
-      (total, item) => total + toCents(item.price) * Number(item.quantity),
+      (total, item) =>
+        total +
+        (toCents(item.price) +
+          getExtrasPriceCents(item.selected_customizations)) *
+          Number(item.quantity),
       0,
     );
 
@@ -181,7 +212,9 @@ export const createPendingCheckout = async (
     const orderId = orderResult.rows[0].id;
 
     for (const item of items) {
-      const unitPriceCents = toCents(item.price);
+      const unitPriceCents =
+        toCents(item.price) +
+        getExtrasPriceCents(item.selected_customizations);
 
       await client.query(
         `INSERT INTO order_items (

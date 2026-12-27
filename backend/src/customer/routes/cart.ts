@@ -12,13 +12,19 @@ const addToCartSchema = z.object({
   body: z.object({
     menuItemId: z.number().int().positive(),
     quantity: z.number().int().min(1).max(99),
+    selectedExtras: z.array(z.string().min(1)).max(4).optional(),
   }),
 });
 
 const updateCartItemSchema = z.object({
   body: z.object({
-    quantity: z.number().int().min(1).max(99),
-  }),
+    quantity: z.number().int().min(1).max(99).optional(),
+    selectedExtras: z.array(z.string().min(1)).max(4).optional(),
+  }).refine(
+    ({ quantity, selectedExtras }) =>
+      quantity !== undefined || selectedExtras !== undefined,
+    "Provide a quantity or extras selection to update.",
+  ),
 });
 
 const cartItemParamsSchema = z.object({
