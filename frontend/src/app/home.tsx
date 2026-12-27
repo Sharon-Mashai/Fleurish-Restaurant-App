@@ -481,13 +481,13 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "space-between",
     marginBottom: 38,
-    marginHorizontal: -18,
   },
 brandIdentity: {
   flexDirection: "row",
   alignItems: "center",
   gap: 0,
   flexShrink: 0,
+  marginLeft: 10,
 },
 headerLogo: {
   width: 85,

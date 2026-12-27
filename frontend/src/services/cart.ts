@@ -8,9 +8,16 @@ export interface CartItem {
   description: string | null;
   price: string | number;
   quantity: number;
-  selectedCustomizations: unknown[];
+  selectedCustomizations: CartExtra[];
   imageUrl: string | null;
   lineTotal: string | number;
+}
+
+export interface CartExtra {
+  type: "extra";
+  id: string;
+  name: string;
+  price: string;
 }
 
 export interface CartData {
@@ -29,6 +36,7 @@ export interface CartResponse {
 export interface AddToCartPayload {
   menuItemId: number;
   quantity: number;
+  selectedExtras?: string[];
 }
 
 export const getCart = async (): Promise<CartResponse> => {
@@ -48,11 +56,12 @@ export const addToCart = async (
 
 export const updateCartItem = async (
   cartItemId: string | number,
-  quantity: number,
+  quantity?: number,
+  selectedExtras?: string[],
 ): Promise<CartResponse> => {
   const response = await api.patch<CartResponse>(
     `/customer/cart/items/${cartItemId}`,
-    { quantity },
+    { quantity, selectedExtras },
   );
   return response.data;
 };

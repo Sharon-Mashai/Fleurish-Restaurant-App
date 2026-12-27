@@ -165,6 +165,19 @@ export default function CartScreen() {
 
   const items = cart?.items ?? [];
   const isEmpty = items.length === 0;
+  const openItemForEditing = (itemId: string | number) => {
+    const item = items.find((cartItem) => cartItem.id === itemId);
+
+    if (!item) return;
+
+    router.push({
+      pathname: "/food/[id]",
+      params: {
+        id: String(item.menuItemId),
+        cartItemId: String(item.id),
+      },
+    });
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -264,22 +277,37 @@ export default function CartScreen() {
 
                   return (
                     <View key={item.id} style={styles.itemCard}>
-                      {item.imageUrl ? (
-                        <Image
-                          source={{ uri: resolveImageUrl(item.imageUrl) ?? item.imageUrl }}
-                          style={styles.itemImage}
-                          resizeMode="cover"
-                        />
-                      ) : (
-                        <View style={styles.itemPlaceholder}>
-                          <Text style={styles.placeholderInitial}>
-                            {item.name.charAt(0).toUpperCase()}
-                          </Text>
-                        </View>
-                      )}
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityLabel={`Edit ${item.name}`}
+                        onPress={() => openItemForEditing(item.id)}
+                      >
+                        {item.imageUrl ? (
+                          <Image
+                            source={{ uri: resolveImageUrl(item.imageUrl) ?? item.imageUrl }}
+                            style={styles.itemImage}
+                            resizeMode="cover"
+                          />
+                        ) : (
+                          <View style={styles.itemPlaceholder}>
+                            <Text style={styles.placeholderInitial}>
+                              {item.name.charAt(0).toUpperCase()}
+                            </Text>
+                          </View>
+                        )}
+                      </Pressable>
 
                       <View style={styles.itemDetails}>
-                        <Text style={styles.itemName}>{item.name}</Text>
+                        <Pressable
+                          accessibilityRole="button"
+                          accessibilityLabel={`Edit ${item.name}`}
+                          onPress={() => openItemForEditing(item.id)}
+                        >
+                          <Text style={styles.itemName}>{item.name}</Text>
+                          <Text style={styles.editItemHint}>
+                            TAP TO EDIT EXTRAS
+                          </Text>
+                        </Pressable>
 
                         {item.description ? (
                           <Text
@@ -293,6 +321,15 @@ export default function CartScreen() {
                         <Text style={styles.itemPrice}>
                           {formatPrice(item.price)}
                         </Text>
+
+                        {item.selectedCustomizations.map((extra) => (
+                          <Text
+                            key={`${item.id}-${extra.id}`}
+                            style={styles.extraItem}
+                          >
+                            + {extra.name} ({formatPrice(extra.price)})
+                          </Text>
+                        ))}
 
                         <View style={styles.itemControls}>
                           <View style={styles.quantityControl}>
@@ -591,6 +628,13 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: "#171717",
   },
+  editItemHint: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 8,
+    letterSpacing: 0.8,
+    color: "#77766D",
+    marginTop: 4,
+  },
   itemDescription: {
     fontFamily: "Montserrat-Regular",
     fontSize: 9,
@@ -603,6 +647,12 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#343A31",
     marginTop: 7,
+  },
+  extraItem: {
+    fontFamily: "Montserrat-Regular",
+    fontSize: 9,
+    color: "#77766D",
+    marginTop: 5,
   },
   itemControls: {
     flexDirection: "row",

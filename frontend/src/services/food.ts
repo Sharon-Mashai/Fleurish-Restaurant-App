@@ -22,12 +22,19 @@ export interface FoodCustomization {
   displayOrder: number;
 }
 
+export interface FoodExtra {
+  id: string;
+  name: string;
+  price: string;
+}
+
 export interface FoodDetailsResponse {
   status: "success";
   message: string;
   data: {
     item: FoodItem;
     customizations: FoodCustomization[];
+    extras: FoodExtra[];
   };
 }
 

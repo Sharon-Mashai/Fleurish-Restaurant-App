@@ -2,9 +2,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Image, Pressable, SafeAreaView, ScrollView, StyleSheet, Text, View,} from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useAppDispatch } from "../../hooks/redux";
+import { useAppDispatch, useAppSelector } from "../../hooks/redux";
 import { setCart } from "../../redux/slices/cartSlice";
-import { addToCart } from "../../services/cart";
+import { addToCart, updateCartItem } from "../../services/cart";
 import { getFoodDetails, type FoodDetailsResponse,} from "../../services/food";
 import { resolveImageUrl } from "../../services/imageUrl";
 import { HugeiconsIcon } from "@hugeicons/react-native";
@@ -14,10 +14,20 @@ import { useNotification } from "../../notifications/NotificationProvider";
 export default function FoodDetailsScreen() {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const cart = useAppSelector((state) => state.cart.cart);
   const { notifySuccess, notifyError } = useNotification();
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, cartItemId: cartItemIdParam } = useLocalSearchParams<{
+    id: string | string[];
+    cartItemId?: string | string[];
+  }>();
 
   const foodId = Array.isArray(id) ? id[0] : id;
+  const cartItemId = Array.isArray(cartItemIdParam)
+    ? cartItemIdParam[0]
+    : cartItemIdParam;
+  const editingCartItem = cartItemId
+    ? cart?.items.find((item) => String(item.id) === cartItemId)
+    : undefined;
   const parsedFoodId = Number(foodId);
 
   const [food, setFood] = useState<FoodDetailsResponse["data"] | null>(null);
@@ -25,6 +35,7 @@ export default function FoodDetailsScreen() {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
+  const [selectedExtras, setSelectedExtras] = useState<string[]>([]);
   const [cartMessage, setCartMessage] = useState<string | null>(null);
   const [cartError, setCartError] = useState<string | null>(null);
 
@@ -45,6 +56,10 @@ export default function FoodDetailsScreen() {
 
       if (isActive()) {
         setFood(response.data);
+        setSelectedExtras(
+          editingCartItem?.selectedCustomizations.map((extra) => extra.id) ??
+            [],
+        );
       }
     } catch {
       if (isActive()) {
@@ -58,7 +73,7 @@ export default function FoodDetailsScreen() {
         setIsLoading(false);
       }
     }
-  }, [notifyError, parsedFoodId]);
+  }, [editingCartItem, notifyError, parsedFoodId]);
 
   useEffect(() => {
     let isMounted = true;
@@ -83,16 +98,30 @@ export default function FoodDetailsScreen() {
       setCartMessage(null);
       setCartError(null);
 
-      const response = await addToCart({
-        menuItemId: food.item.id,
-        quantity: 1,
-      });
+      const response = cartItemId
+        ? await updateCartItem(
+            cartItemId,
+            editingCartItem?.quantity,
+            selectedExtras,
+          )
+        : await addToCart({
+            menuItemId: food.item.id,
+            quantity: 1,
+            selectedExtras,
+          });
 
       dispatch(setCart(response.data));
-      setCartMessage("This dish has been added to your cart.");
-      notifySuccess(`${food.item.name} has been added to your cart.`);
+      if (cartItemId) {
+        notifySuccess(`${food.item.name} was updated in your cart.`);
+        router.back();
+      } else {
+        setCartMessage("This dish has been added to your cart.");
+        notifySuccess(`${food.item.name} has been added to your cart.`);
+      }
     } catch {
-      const message = "We couldn't add this dish. Please try again.";
+      const message = cartItemId
+        ? "We couldn't update this dish. Please try again."
+        : "We couldn't add this dish. Please try again.";
       setCartError(message);
       notifyError(message);
     } finally {
@@ -107,6 +136,13 @@ export default function FoodDetailsScreen() {
       ? `R ${amount.toFixed(2)}`
       : "Price unavailable";
   };
+
+  const selectedExtrasTotal = food?.extras
+    .filter((extra) => selectedExtras.includes(extra.id))
+    .reduce((total, extra) => total + Number(extra.price), 0) ?? 0;
+  const itemTotal = food
+    ? Number(food.item.price) + selectedExtrasTotal
+    : 0;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -219,6 +255,50 @@ export default function FoodDetailsScreen() {
               </View>
             ) : null}
 
+            {food.extras.length > 0 ? (
+              <View style={styles.customizationSection}>
+                <Text style={styles.sectionTitle}>ADD EXTRAS (OPTIONAL)</Text>
+
+                {food.extras.map((extra) => {
+                  const isSelected = selectedExtras.includes(extra.id);
+
+                  return (
+                    <Pressable
+                      key={extra.id}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: isSelected }}
+                      onPress={() =>
+                        setSelectedExtras((current) =>
+                          isSelected
+                            ? current.filter((id) => id !== extra.id)
+                            : [...current, extra.id],
+                        )
+                      }
+                      style={({ pressed }) => [
+                        styles.extraCard,
+                        isSelected && styles.extraCardSelected,
+                        pressed && styles.buttonPressed,
+                      ]}
+                    >
+                      <View style={styles.extraTextContainer}>
+                        <Text style={styles.extraName}>{extra.name}</Text>
+                      </View>
+                      <View
+                        style={[
+                          styles.extraCheckbox,
+                          isSelected && styles.extraCheckboxSelected,
+                        ]}
+                      >
+                        {isSelected ? (
+                          <Text style={styles.extraCheckmark}>✓</Text>
+                        ) : null}
+                      </View>
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+
             <View style={styles.cartSection}>
               {cartMessage ? (
                 <Text style={styles.cartSuccess}>{cartMessage}</Text>
@@ -239,7 +319,13 @@ export default function FoodDetailsScreen() {
                 ]}
               >
                 <Text style={styles.addToCartButtonText}>
-                  {isAddingToCart ? "ADDING TO CART..." : "ADD TO CART"}
+                  {isAddingToCart
+                    ? cartItemId
+                      ? "SAVING CHANGES..."
+                      : "ADDING TO CART..."
+                    : cartItemId
+                      ? `SAVE CHANGES · ${formatPrice(itemTotal)}`
+                      : `ADD TO CART · ${formatPrice(itemTotal)}`}
                 </Text>
               </Pressable>
             </View>
@@ -367,6 +453,49 @@ const styles = StyleSheet.create({
     fontSize: 10,
     color: "#929292",
     marginTop: 7,
+  },
+  extraCard: {
+    backgroundColor: "#FFFFFF",
+    borderColor: "#E9E0D2",
+    borderWidth: 1,
+    borderRadius: 10,
+    padding: 10,
+    marginBottom: 10,
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  extraCardSelected: {
+    borderColor: "#343A31",
+    backgroundColor: "#F4F2EC",
+  },
+  extraTextContainer: {
+    flex: 1,
+    paddingHorizontal: 6,
+  },
+  extraName: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 11,
+    color: "#171717",
+  },
+  extraCheckbox: {
+    width: 22,
+    height: 22,
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "#929292",
+    alignItems: "center",
+    justifyContent: "center",
+    marginHorizontal: 6,
+  },
+  extraCheckboxSelected: {
+    backgroundColor: "#343A31",
+    borderColor: "#343A31",
+  },
+  extraCheckmark: {
+    fontFamily: "Montserrat-SemiBold",
+    fontSize: 14,
+    lineHeight: 18,
+    color: "#FFFFFF",
   },
   cartSection: {
     marginTop: 28,
